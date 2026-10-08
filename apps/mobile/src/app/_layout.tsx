@@ -17,6 +17,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { OfflineBanner } from '@/components/offline-banner';
 import { queryClient } from '@/lib/query-client';
+import { syncReminders } from '@/lib/reminders-sync';
 import { useAuthStore } from '@/stores/auth-store';
 import { useNetworkStore } from '@/stores/network-store';
 import { useMentorStore } from '@/stores/mentor-store';
@@ -45,6 +46,7 @@ function navTheme(scheme: 'light' | 'dark', colors: ReturnType<typeof useTheme>[
 function RootNavigator() {
   const theme = useTheme();
   const settingsHydrated = useSettingsStore((s) => s.hydrated);
+  const language = useSettingsStore((s) => s.language);
   const authStatus = useAuthStore((s) => s.status);
   const userId = useAuthStore((s) => s.session?.user.id);
   const initializeAuth = useAuthStore((s) => s.initialize);
@@ -66,6 +68,12 @@ function RootNavigator() {
 
   // Subscribe to device connectivity for the lifetime of the app.
   useEffect(() => initializeNetwork(), [initializeNetwork]);
+
+  // Reconcile OS-scheduled study reminders once settings load and whenever the
+  // language changes (so the reminder text matches the chosen language).
+  useEffect(() => {
+    if (settingsHydrated) void syncReminders();
+  }, [settingsHydrated, language]);
 
   // Load (or reset) per-user state whenever the auth state changes.
   useEffect(() => {
