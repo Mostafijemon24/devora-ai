@@ -112,6 +112,9 @@ function RootNavigator() {
         <Stack.Screen name="lesson/[slug]" options={{ headerShown: true }} />
         <Stack.Screen name="learn/[module]" options={{ headerShown: true }} />
         <Stack.Screen name="quiz/[id]" options={{ headerShown: true }} />
+        <Stack.Screen name="exercise/[id]" options={{ headerShown: true }} />
+        <Stack.Screen name="practice/[type]" options={{ headerShown: true }} />
+        <Stack.Screen name="practice/quizzes" options={{ headerShown: true }} />
         <Stack.Screen name="progress" options={{ headerShown: true }} />
       </Stack>
     </NavThemeProvider>
