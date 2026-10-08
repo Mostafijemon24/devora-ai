@@ -81,12 +81,54 @@ export const strings = {
   // Auth
   'auth.login': { bn: 'লগইন', en: 'Log in' },
   'auth.register': { bn: 'রেজিস্টার', en: 'Sign up' },
+  'auth.logout': { bn: 'লগআউট', en: 'Log out' },
+  'auth.name': { bn: 'নাম', en: 'Name' },
   'auth.email': { bn: 'ইমেইল', en: 'Email' },
   'auth.password': { bn: 'পাসওয়ার্ড', en: 'Password' },
-  'auth.comingSoon': {
-    bn: 'অথেনটিকেশন Phase 2-এ যুক্ত হবে।',
-    en: 'Authentication arrives in Phase 2.',
+  'auth.confirmPassword': { bn: 'পাসওয়ার্ড নিশ্চিত করো', en: 'Confirm password' },
+  'auth.loginTitle': { bn: 'আবার স্বাগতম 👋', en: 'Welcome back 👋' },
+  'auth.loginSubtitle': {
+    bn: 'শেখা চালিয়ে যেতে লগইন করো।',
+    en: 'Log in to keep learning.',
   },
+  'auth.registerTitle': { bn: 'অ্যাকাউন্ট তৈরি করো', en: 'Create your account' },
+  'auth.registerSubtitle': {
+    bn: 'আজই তোমার full-stack যাত্রা শুরু করো।',
+    en: 'Start your full-stack journey today.',
+  },
+  'auth.noAccount': { bn: 'অ্যাকাউন্ট নেই?', en: "Don't have an account?" },
+  'auth.haveAccount': { bn: 'অ্যাকাউন্ট আছে?', en: 'Already have an account?' },
+  'auth.forgotPassword': { bn: 'পাসওয়ার্ড ভুলে গেছ?', en: 'Forgot password?' },
+  'auth.forgotTitle': { bn: 'পাসওয়ার্ড রিসেট', en: 'Reset password' },
+  'auth.forgotSubtitle': {
+    bn: 'তোমার ইমেইল দাও, রিসেট নির্দেশনা পাঠানো হবে।',
+    en: "Enter your email and we'll send reset instructions.",
+  },
+  'auth.sendResetLink': { bn: 'রিসেট লিংক পাঠাও', en: 'Send reset link' },
+  'auth.resetSent': {
+    bn: 'যদি অ্যাকাউন্ট থাকে, রিসেট নির্দেশনা পাঠানো হয়েছে।',
+    en: 'If an account exists, reset instructions have been sent.',
+  },
+  'auth.devNotice': {
+    bn: 'ডেভ মোড: অ্যাকাউন্ট আপাতত শুধু এই ডিভাইসে সংরক্ষিত হয়।',
+    en: 'Dev mode: accounts are stored on this device only for now.',
+  },
+
+  // Validation / auth errors
+  'error.email': { bn: 'সঠিক ইমেইল দাও।', en: 'Enter a valid email.' },
+  'error.password.min': {
+    bn: 'পাসওয়ার্ড কমপক্ষে ৮ অক্ষরের হতে হবে।',
+    en: 'Password must be at least 8 characters.',
+  },
+  'error.name.min': { bn: 'নাম কমপক্ষে ২ অক্ষরের হতে হবে।', en: 'Name must be at least 2 characters.' },
+  'error.password.mismatch': { bn: 'পাসওয়ার্ড মিলছে না।', en: 'Passwords do not match.' },
+  'error.invalidCredentials': {
+    bn: 'ইমেইল বা পাসওয়ার্ড ভুল।',
+    en: 'Invalid email or password.',
+  },
+  'error.emailTaken': { bn: 'এই ইমেইল আগে থেকেই ব্যবহৃত।', en: 'This email is already in use.' },
+  'error.userNotFound': { bn: 'এই ইমেইলে কোনো অ্যাকাউন্ট নেই।', en: 'No account found for this email.' },
+  'error.unknown': { bn: 'কিছু একটা সমস্যা হয়েছে।', en: 'Something went wrong.' },
 
   // Onboarding
   'onboarding.welcome': { bn: 'Devora AI-তে স্বাগতম', en: 'Welcome to Devora AI' },

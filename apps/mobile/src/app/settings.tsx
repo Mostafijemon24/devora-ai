@@ -1,8 +1,9 @@
 import { LANGUAGE_LABELS, type Language } from '@devora/shared';
-import { Stack } from 'expo-router';
+import { Stack, router } from 'expo-router';
 import { Pressable, View } from 'react-native';
-import { Card, Screen, Text } from '@/components/ui';
+import { Button, Card, Screen, Text } from '@/components/ui';
 import { useTranslation } from '@/i18n';
+import { useAuthStore } from '@/stores/auth-store';
 import { useSettingsStore, type ThemeMode } from '@/stores/settings-store';
 import { useTheme } from '@/theme';
 
@@ -42,6 +43,13 @@ export default function SettingsScreen() {
   const setLanguage = useSettingsStore((s) => s.setLanguage);
   const themeMode = useSettingsStore((s) => s.themeMode);
   const setThemeMode = useSettingsStore((s) => s.setThemeMode);
+  const session = useAuthStore((s) => s.session);
+  const logout = useAuthStore((s) => s.logout);
+
+  const onLogout = async () => {
+    router.back();
+    await logout();
+  };
 
   const languages: Language[] = ['bn', 'en'];
   const themeModes: { mode: ThemeMode; label: string }[] = [
@@ -54,6 +62,18 @@ export default function SettingsScreen() {
     <>
       <Stack.Screen options={{ title: t('settings.title') }} />
       <Screen scroll>
+        {session ? (
+          <Card>
+            <Text variant="label" color="textSecondary">
+              {t('auth.email')}
+            </Text>
+            <Text weight="semibold">{session.user.email}</Text>
+            <View style={{ marginTop: 8 }}>
+              <Button label={t('auth.logout')} variant="danger" onPress={onLogout} />
+            </View>
+          </Card>
+        ) : null}
+
         <View style={{ gap: 8 }}>
           <Text variant="label" color="textSecondary">
             {t('settings.language')}

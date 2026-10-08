@@ -1,5 +1,6 @@
 export * from './text';
 export * from './screen';
+export * from './input';
 export * from './card';
 export * from './button';
 export * from './badge';
