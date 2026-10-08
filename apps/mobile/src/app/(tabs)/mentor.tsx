@@ -1,104 +1,245 @@
-import type { LocalizedText, MentorMode } from '@devora/shared';
-import { View } from 'react-native';
-import { ScreenHeader } from '@/components/screen-header';
-import { Badge, Card, Screen, Text } from '@/components/ui';
-import { useTranslation } from '@/i18n';
+import { SKILLS, getLessonBySlug, getProjectBySlug } from '@devora/curriculum';
+import { type MentorMode, MODE_MODEL_TIER, levelFromXp } from '@devora/shared';
+import { useRef, useState } from 'react';
+import {
+  KeyboardAvoidingView,
+  Platform,
+  Pressable,
+  ScrollView,
+  TextInput,
+  View,
+} from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { Badge, Button, Card, LanguageToggle, Text } from '@/components/ui';
+import { MentorMessage } from '@/components/mentor-message';
+import { skillMastery } from '@/lib/progress';
+import { useTranslation, type StringKey } from '@/i18n';
+import { useAuthStore } from '@/stores/auth-store';
+import { useMentorStore } from '@/stores/mentor-store';
+import { useProgressStore } from '@/stores/progress-store';
 import { useTheme } from '@/theme';
 
-interface ModeInfo {
-  mode: MentorMode;
-  emoji: string;
-  label: LocalizedText;
-  description: LocalizedText;
-}
-
-const MODES: ModeInfo[] = [
-  {
-    mode: 'teacher',
-    emoji: '👩‍🏫',
-    label: { bn: 'শিক্ষক', en: 'Teacher' },
-    description: { bn: 'যেকোনো concept সহজ করে বুঝিয়ে দেয়।', en: 'Explains any concept simply.' },
-  },
-  {
-    mode: 'socratic',
-    emoji: '🤔',
-    label: { bn: 'সক্রেটিক মেন্টর', en: 'Socratic Mentor' },
-    description: {
-      bn: 'সরাসরি উত্তর না দিয়ে প্রশ্ন করে পথ দেখায়।',
-      en: 'Guides with questions instead of answers.',
-    },
-  },
-  {
-    mode: 'code_reviewer',
-    emoji: '🔍',
-    label: { bn: 'কোড রিভিউয়ার', en: 'Code Reviewer' },
-    description: {
-      bn: 'তোমার কোডের মান, security ও readability যাচাই করে।',
-      en: 'Reviews correctness, security and readability.',
-    },
-  },
-  {
-    mode: 'debugger',
-    emoji: '🐞',
-    label: { bn: 'ডিবাগার', en: 'Debugger' },
-    description: {
-      bn: 'root cause খুঁজে বের করতে সাহায্য করে।',
-      en: 'Helps you find the root cause.',
-    },
-  },
-  {
-    mode: 'project_mentor',
-    emoji: '🏗️',
-    label: { bn: 'প্রজেক্ট মেন্টর', en: 'Project Mentor' },
-    description: {
-      bn: 'ধাপে ধাপে প্রজেক্ট তৈরিতে সাহায্য করে।',
-      en: 'Supervises projects step by step.',
-    },
-  },
-  {
-    mode: 'interviewer',
-    emoji: '🎤',
-    label: { bn: 'ইন্টারভিউয়ার', en: 'Interviewer' },
-    description: { bn: 'মক টেকনিক্যাল ইন্টারভিউ নেয়।', en: 'Runs mock technical interviews.' },
-  },
-  {
-    mode: 'career_mentor',
-    emoji: '🎯',
-    label: { bn: 'ক্যারিয়ার মেন্টর', en: 'Career Mentor' },
-    description: {
-      bn: 'portfolio, resume ও job-readiness নিয়ে কাজ করে।',
-      en: 'Helps with portfolio, resume and job-readiness.',
-    },
-  },
+const MODES: MentorMode[] = [
+  'teacher',
+  'socratic',
+  'code_reviewer',
+  'debugger',
+  'project_mentor',
+  'interviewer',
+  'career_mentor',
 ];
 
 export default function MentorScreen() {
   const theme = useTheme();
-  const { t, loc } = useTranslation();
+  const { t, loc, language } = useTranslation();
+  const userId = useAuthStore((s) => s.session?.user.id);
+
+  const mode = useMentorStore((s) => s.mode);
+  const items = useMentorStore((s) => s.items);
+  const sending = useMentorStore((s) => s.sending);
+  const hints = useMentorStore((s) => s.hints);
+  const setMode = useMentorStore((s) => s.setMode);
+  const send = useMentorStore((s) => s.send);
+  const clearConversation = useMentorStore((s) => s.clearConversation);
+
+  const lessons = useProgressStore((s) => s.lessons);
+  const mistakes = useProgressStore((s) => s.mistakes);
+  const xp = useProgressStore((s) => s.xp);
+
+  const [text, setText] = useState('');
+  const scrollRef = useRef<ScrollView>(null);
+
+  // --- Live context summary (the differentiator, made visible) --------------
+  let weak = 0;
+  let strong = 0;
+  for (const skill of SKILLS) {
+    const m = skillMastery(skill.id, lessons);
+    if (m.total === 0) continue;
+    if (m.percent >= 100) strong += 1;
+    else if (m.percent < 60) weak += 1;
+  }
+  const level = levelFromXp(xp);
+  const currentLesson = hints.currentLessonSlug ? getLessonBySlug(hints.currentLessonSlug) : undefined;
+  const currentProject = hints.currentProjectSlug
+    ? getProjectBySlug(hints.currentProjectSlug)
+    : undefined;
+
+  const onSend = async () => {
+    if (!userId) return;
+    const value = text;
+    setText('');
+    await send(userId, value, language);
+  };
 
   return (
-    <Screen scroll>
-      <ScreenHeader title={t('mentor.title')} />
-
-      <Card elevated>
-        <Text variant="heading">{t('mentor.askAnything')}</Text>
-        <Text color="textSecondary">{t('mentor.comingSoon')}</Text>
-      </Card>
-
-      {MODES.map((m) => (
-        <Card key={m.mode}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: theme.spacing.md }}>
-            <Text style={{ fontSize: 24 }}>{m.emoji}</Text>
-            <View style={{ flex: 1, gap: 2 }}>
-              <Text variant="heading">{loc(m.label)}</Text>
-              <Text variant="caption" color="textSecondary">
-                {loc(m.description)}
+    <SafeAreaView
+      style={{ flex: 1, backgroundColor: theme.colors.background }}
+      edges={['top', 'left', 'right']}
+    >
+      <KeyboardAvoidingView
+        style={{ flex: 1 }}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      >
+        {/* Header */}
+        <View style={{ paddingHorizontal: theme.spacing.lg, paddingTop: theme.spacing.md, gap: theme.spacing.sm }}>
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+            <LanguageToggle />
+            <Pressable onPress={() => userId && clearConversation(userId)} hitSlop={8}>
+              <Text variant="caption" color="primary">
+                {t('mentor.clear')}
               </Text>
-            </View>
-            <Badge label="Phase 9" tone="neutral" />
+            </Pressable>
           </View>
-        </Card>
-      ))}
-    </Screen>
+          <Text variant="title">{t('mentor.title')}</Text>
+        </View>
+
+        {/* Mode selector */}
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={{ paddingHorizontal: theme.spacing.lg, gap: theme.spacing.sm, paddingVertical: theme.spacing.sm }}
+        >
+          {MODES.map((m) => {
+            const active = m === mode;
+            return (
+              <Pressable
+                key={m}
+                onPress={() => setMode(m)}
+                style={{
+                  paddingVertical: theme.spacing.sm,
+                  paddingHorizontal: theme.spacing.md,
+                  borderRadius: theme.radius.full,
+                  borderWidth: 1,
+                  borderColor: active ? theme.colors.primary : theme.colors.border,
+                  backgroundColor: active ? theme.colors.primarySoft : theme.colors.surface,
+                }}
+              >
+                <Text
+                  variant="label"
+                  color={active ? 'primary' : 'textSecondary'}
+                  weight={active ? 'semibold' : 'medium'}
+                >
+                  {t(`mentor.mode.${m}` as StringKey)}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </ScrollView>
+
+        {/* Messages */}
+        <ScrollView
+          ref={scrollRef}
+          onContentSizeChange={() => scrollRef.current?.scrollToEnd({ animated: true })}
+          contentContainerStyle={{
+            paddingHorizontal: theme.spacing.lg,
+            paddingBottom: theme.spacing.lg,
+            gap: theme.spacing.md,
+          }}
+        >
+          {/* Context card */}
+          <Card>
+            <Text variant="label" color="textSecondary">
+              🧠 {t('mentor.context.title')}
+            </Text>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.xs }}>
+              <Badge label={`${t('mentor.context.level')} ${level}`} tone="primary" />
+              <Badge label={`${t('mentor.context.weak')}: ${weak || t('mentor.context.none')}`} tone={weak ? 'warning' : 'neutral'} />
+              <Badge label={`${t('mentor.context.strong')}: ${strong || t('mentor.context.none')}`} tone={strong ? 'success' : 'neutral'} />
+              <Badge label={`${t('mentor.context.mistakes')}: ${mistakes.length || t('mentor.context.none')}`} tone={mistakes.length ? 'warning' : 'neutral'} />
+            </View>
+            {currentLesson ? (
+              <Text variant="caption" color="textMuted">
+                {t('mentor.context.lesson')}: {loc(currentLesson.title)}
+              </Text>
+            ) : null}
+            {currentProject ? (
+              <Text variant="caption" color="textMuted">
+                {t('mentor.context.project')}: {loc(currentProject.title)}
+              </Text>
+            ) : null}
+            <Badge label={MODE_MODEL_TIER[mode]} tone="neutral" />
+          </Card>
+
+          {items.length === 0 ? (
+            <Text variant="caption" color="textMuted" center style={{ marginTop: theme.spacing.lg }}>
+              {t('mentor.emptyChat')}
+            </Text>
+          ) : (
+            items.map((item) =>
+              item.role === 'user' ? (
+                <View
+                  key={item.id}
+                  style={{
+                    alignSelf: 'flex-end',
+                    maxWidth: '85%',
+                    backgroundColor: theme.colors.primary,
+                    borderRadius: theme.radius.lg,
+                    paddingVertical: theme.spacing.sm,
+                    paddingHorizontal: theme.spacing.md,
+                  }}
+                >
+                  <Text color="primaryText">{item.text}</Text>
+                </View>
+              ) : (
+                <View key={item.id} style={{ maxWidth: '95%' }}>
+                  <MentorMessage response={item.response} />
+                </View>
+              ),
+            )
+          )}
+
+          {sending ? (
+            <Text variant="caption" color="textMuted">
+              {t('mentor.thinking')}
+            </Text>
+          ) : null}
+
+          <Text variant="caption" color="textMuted" center>
+            {t('mentor.devNote')}
+          </Text>
+        </ScrollView>
+
+        {/* Input */}
+        <View
+          style={{
+            flexDirection: 'row',
+            gap: theme.spacing.sm,
+            alignItems: 'flex-end',
+            paddingHorizontal: theme.spacing.lg,
+            paddingTop: theme.spacing.sm,
+            paddingBottom: theme.spacing.md,
+            borderTopWidth: 1,
+            borderTopColor: theme.colors.border,
+            backgroundColor: theme.colors.background,
+          }}
+        >
+          <TextInput
+            value={text}
+            onChangeText={setText}
+            placeholder={t('mentor.placeholder')}
+            placeholderTextColor={theme.colors.textMuted}
+            multiline
+            style={{
+              flex: 1,
+              maxHeight: 120,
+              borderWidth: 1,
+              borderColor: theme.colors.border,
+              borderRadius: theme.radius.md,
+              paddingHorizontal: theme.spacing.md,
+              paddingVertical: theme.spacing.sm,
+              color: theme.colors.text,
+              backgroundColor: theme.colors.surface,
+              fontSize: theme.fontSize.base,
+            }}
+          />
+          <Button
+            label={mode === 'debugger' && items.length > 0 ? t('mentor.anotherHint') : t('mentor.send')}
+            onPress={onSend}
+            loading={sending}
+            disabled={text.trim() === ''}
+          />
+        </View>
+      </KeyboardAvoidingView>
+    </SafeAreaView>
   );
 }

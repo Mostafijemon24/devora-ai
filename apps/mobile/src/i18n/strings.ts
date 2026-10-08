@@ -141,10 +141,56 @@ export const strings = {
   'mentor.reviewCode': { bn: 'কোড রিভিউ', en: 'Review code' },
   'mentor.giveHint': { bn: 'হিন্ট দাও', en: 'Give hint' },
   'mentor.mockInterview': { bn: 'মক ইন্টারভিউ', en: 'Mock interview' },
-  'mentor.comingSoon': {
-    bn: 'AI মেন্টর Phase 9-এ যুক্ত হবে।',
-    en: 'AI Mentor arrives in Phase 9.',
+  'mentor.subtitle': { bn: 'তোমার ব্যক্তিগত ফুল-স্ট্যাক মেন্টর', en: 'Your personal full-stack mentor' },
+  'mentor.send': { bn: 'পাঠাও', en: 'Send' },
+  'mentor.placeholder': { bn: 'মেন্টরকে জিজ্ঞেস করো…', en: 'Ask your mentor…' },
+  'mentor.clear': { bn: 'কথোপকথন মুছো', en: 'Clear chat' },
+  'mentor.thinking': { bn: 'মেন্টর ভাবছে…', en: 'Mentor is thinking…' },
+  'mentor.emptyChat': {
+    bn: 'একটি মোড বেছে নাও আর প্রশ্ন করো — আমি তোমার অগ্রগতি দেখে উত্তর দেব।',
+    en: 'Pick a mode and ask — I answer based on your progress.',
   },
+  'mentor.devNote': {
+    bn: 'অফলাইন ডেমো মেন্টর — আসল AI backend যুক্ত হলে স্বয়ংক্রিয়ভাবে উন্নত হবে।',
+    en: 'Offline demo mentor — upgrades automatically once the AI backend is connected.',
+  },
+  'mentor.anotherHint': { bn: 'আরেকটা হিন্ট', en: 'Another hint' },
+
+  // Mentor — context card
+  'mentor.context.title': { bn: 'মেন্টর যা জানে', en: 'What your mentor knows' },
+  'mentor.context.lesson': { bn: 'বর্তমান পাঠ', en: 'Current lesson' },
+  'mentor.context.project': { bn: 'বর্তমান প্রজেক্ট', en: 'Current project' },
+  'mentor.context.weak': { bn: 'দুর্বল জায়গা', en: 'Weak areas' },
+  'mentor.context.strong': { bn: 'শক্তিশালী জায়গা', en: 'Strong areas' },
+  'mentor.context.mistakes': { bn: 'সাম্প্রতিক ভুল', en: 'Recent mistakes' },
+  'mentor.context.level': { bn: 'লেভেল', en: 'Level' },
+  'mentor.context.none': { bn: 'কিছু নেই', en: 'none' },
+
+  // Mentor — modes
+  'mentor.mode.teacher': { bn: 'শিক্ষক', en: 'Teacher' },
+  'mentor.mode.socratic': { bn: 'সক্রেটিক', en: 'Socratic' },
+  'mentor.mode.code_reviewer': { bn: 'কোড রিভিউয়ার', en: 'Code Reviewer' },
+  'mentor.mode.debugger': { bn: 'ডিবাগার', en: 'Debugger' },
+  'mentor.mode.project_mentor': { bn: 'প্রজেক্ট মেন্টর', en: 'Project Mentor' },
+  'mentor.mode.interviewer': { bn: 'ইন্টারভিউয়ার', en: 'Interviewer' },
+  'mentor.mode.career_mentor': { bn: 'ক্যারিয়ার মেন্টর', en: 'Career Mentor' },
+
+  // Mentor — response section labels
+  'mentor.resp.example': { bn: 'উদাহরণ', en: 'Example' },
+  'mentor.resp.hint': { bn: 'হিন্ট', en: 'Hint' },
+  'mentor.resp.nextStep': { bn: 'পরবর্তী ধাপ', en: 'Next step' },
+  'mentor.resp.score': { bn: 'স্কোর', en: 'Score' },
+  'mentor.resp.strengths': { bn: 'ভালো দিক', en: 'Strengths' },
+  'mentor.resp.problems': { bn: 'সমস্যা', en: 'Problems' },
+  'mentor.resp.improved': { bn: 'উন্নত সংস্করণ', en: 'Improved version' },
+  'mentor.resp.why': { bn: 'কেন', en: 'Why' },
+  'mentor.resp.suggestion': { bn: 'পরামর্শ', en: 'Suggestion' },
+  'mentor.resp.followUps': { bn: 'ফলো-আপ', en: 'Follow-ups' },
+  'mentor.resp.encouragement': { bn: 'উৎসাহ', en: 'Encouragement' },
+
+  // Mentor — deep-link CTAs
+  'mentor.askAboutLesson': { bn: 'এই পাঠ নিয়ে মেন্টরকে জিজ্ঞেস করো', en: 'Ask mentor about this lesson' },
+  'mentor.reviewMyCode': { bn: 'আমার কোড রিভিউ করাও', en: 'Have mentor review my code' },
 
   // Common states (Section 33)
   'state.loading': { bn: 'লোড হচ্ছে…', en: 'Loading…' },

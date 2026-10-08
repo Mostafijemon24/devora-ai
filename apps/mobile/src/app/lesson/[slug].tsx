@@ -6,6 +6,7 @@ import { Badge, Button, Card, CodeBlock, EmptyState, Screen, Text } from '@/comp
 import { nextLessonInModule } from '@/lib/progress';
 import { useTranslation } from '@/i18n';
 import { useAuthStore } from '@/stores/auth-store';
+import { useMentorStore } from '@/stores/mentor-store';
 import { useProgressStore } from '@/stores/progress-store';
 import { useTheme } from '@/theme';
 
@@ -31,6 +32,15 @@ export default function LessonScreen() {
   const completeLesson = useProgressStore((s) => s.completeLesson);
   const quizzes = useProgressStore((s) => s.quizzes);
   const solvedExercises = useProgressStore((s) => s.exercises);
+  const setMentorMode = useMentorStore((s) => s.setMode);
+  const setMentorHints = useMentorStore((s) => s.setHints);
+
+  const askMentor = () => {
+    if (!lesson) return;
+    setMentorMode('teacher');
+    setMentorHints({ currentLessonSlug: lesson.slug });
+    router.push('/mentor');
+  };
 
   const lessonExercises = (lesson?.exerciseIds ?? [])
     .map((exId) => getExercise(exId))
@@ -152,6 +162,13 @@ export default function LessonScreen() {
             ))}
           </Card>
         ) : null}
+
+        <Button
+          label={`🤖 ${t('mentor.askAboutLesson')}`}
+          variant="secondary"
+          fullWidth
+          onPress={askMentor}
+        />
 
         {lessonExercises.length > 0 ? (
           <View style={{ gap: theme.spacing.xs, marginTop: theme.spacing.sm }}>
