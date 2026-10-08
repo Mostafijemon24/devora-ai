@@ -49,6 +49,17 @@ describe('curriculum content integrity', () => {
     expect(EXERCISES.some((e) => e.lessonId.startsWith('dom.'))).toBe(true);
   });
 
+  it('Level 7 (Async JS) is authored with lessons, exercises and quizzes', () => {
+    const asyncLessons = getLessonsForModule('async-javascript');
+    expect(asyncLessons.length).toBeGreaterThanOrEqual(6);
+    for (const lesson of asyncLessons) {
+      expect(lesson.quizId).toBeTruthy();
+      expect(lesson.content.motivation.bn.length).toBeGreaterThan(0);
+      expect(lesson.content.analogy.en.length).toBeGreaterThan(0);
+    }
+    expect(EXERCISES.some((e) => e.lessonId.startsWith('async.'))).toBe(true);
+  });
+
   it('every referenced exerciseId and quizId exists', () => {
     for (const lesson of LESSONS) {
       for (const exId of lesson.exerciseIds) {
