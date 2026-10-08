@@ -116,6 +116,22 @@ export const strings = {
 
   // Projects
   'projects.title': { bn: 'প্রজেক্ট', en: 'Projects' },
+  'projects.subtitle': { bn: 'শিখে যা বানাও', en: 'Build what you learn' },
+  'projects.steps': { bn: 'ধাপ', en: 'steps' },
+  'projects.locked': { bn: 'লক', en: 'Locked' },
+  'projects.start': { bn: 'শুরু করো', en: 'Start building' },
+  'projects.continue': { bn: 'চালিয়ে যাও', en: 'Continue' },
+  'projects.completed': { bn: 'সম্পন্ন ✓', en: 'Completed ✓' },
+  'projects.unlockHint': { bn: 'আনলক করতে আগের লেভেল শেষ করো', en: 'Finish the earlier levels to unlock' },
+  'projects.goal': { bn: 'লক্ষ্য', en: 'Goal' },
+  'projects.requirements': { bn: 'যা যা থাকতে হবে', en: 'Requirements' },
+  'projects.tech': { bn: 'টেকনোলজি', en: 'Tech' },
+  'projects.milestones': { bn: 'ধাপসমূহ', en: 'Milestones' },
+  'projects.tips': { bn: 'মেন্টরের টিপস', en: 'Mentor tips' },
+  'projects.done': { bn: 'সম্পন্ন', en: 'done' },
+  'projects.celebrate': { bn: 'অভিনন্দন! প্রজেক্ট শেষ 🎉', en: 'Congrats! Project complete 🎉' },
+  'projects.estimated': { bn: 'আনুমানিক সময়', en: 'Estimated' },
+  'projects.empty': { bn: 'প্রজেক্ট পাওয়া যায়নি।', en: 'Project not found.' },
 
   // Mentor
   'mentor.title': { bn: 'AI মেন্টর', en: 'AI Mentor' },

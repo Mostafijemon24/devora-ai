@@ -1,44 +1,71 @@
-import type { LocalizedText } from '@devora/shared';
+import { PROJECTS } from '@devora/curriculum';
+import { router } from 'expo-router';
 import { View } from 'react-native';
 import { ScreenHeader } from '@/components/screen-header';
-import { Badge, Card, Screen, Text } from '@/components/ui';
+import { Badge, Card, ProgressBar, Screen, Text } from '@/components/ui';
+import { isProjectUnlocked, projectProgress } from '@/lib/progress';
 import { useTranslation } from '@/i18n';
+import { useProgressStore } from '@/stores/progress-store';
 import { useTheme } from '@/theme';
-
-interface ProjectPreview {
-  id: string;
-  title: LocalizedText;
-  level: number;
-}
-
-// Project catalog preview (full project engine lands in Phase 8).
-const PROJECTS: ProjectPreview[] = [
-  { id: 'saas-landing', title: { bn: 'SaaS ল্যান্ডিং পেজ', en: 'SaaS Landing Page' }, level: 1 },
-  { id: 'dashboard-ui', title: { bn: 'রেসপনসিভ ড্যাশবোর্ড UI', en: 'Responsive Dashboard UI' }, level: 2 },
-  { id: 'todo-app', title: { bn: 'অ্যাডভান্সড Todo অ্যাপ', en: 'Advanced Todo App' }, level: 6 },
-  { id: 'weather-app', title: { bn: 'Weather / Movie API অ্যাপ', en: 'Weather / Movie API App' }, level: 7 },
-  { id: 'crud-dashboard', title: { bn: 'CRUD অ্যাডমিন ড্যাশবোর্ড', en: 'CRUD Admin Dashboard' }, level: 8 },
-  { id: 'fullstack-capstone', title: { bn: 'ফুল-স্ট্যাক ক্যাপস্টোন', en: 'Full-Stack Capstone' }, level: 22 },
-];
 
 export default function ProjectsScreen() {
   const theme = useTheme();
   const { t, loc } = useTranslation();
+  const lessons = useProgressStore((s) => s.lessons);
+  const projectRecords = useProgressStore((s) => s.projects);
 
   return (
     <Screen scroll>
-      <ScreenHeader title={t('projects.title')} />
-      {PROJECTS.map((p) => (
-        <Card key={p.id}>
-          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-            <Badge label={`${t('learn.level')} ${p.level}`} tone="primary" />
-            <Badge label="Phase 8" tone="neutral" />
-          </View>
-          <Text variant="heading" style={{ marginTop: theme.spacing.xs }}>
-            {loc(p.title)}
-          </Text>
-        </Card>
-      ))}
+      <ScreenHeader title={t('projects.title')} subtitle={t('projects.subtitle')} />
+      {PROJECTS.map((project) => {
+        const unlocked = isProjectUnlocked(project, lessons);
+        const prog = projectProgress(project, projectRecords[project.id]);
+        const started = prog.completed > 0;
+
+        return (
+          <Card
+            key={project.id}
+            disabled={!unlocked}
+            onPress={
+              unlocked
+                ? () => router.push({ pathname: '/project/[slug]', params: { slug: project.slug } })
+                : undefined
+            }
+            style={{ opacity: unlocked ? 1 : 0.55 }}
+          >
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+              <Badge label={`${t('learn.level')} ${project.level}`} tone="primary" />
+              {!unlocked ? (
+                <Badge label={`🔒 ${t('projects.locked')}`} tone="neutral" />
+              ) : prog.done ? (
+                <Badge label={t('projects.completed')} tone="success" />
+              ) : (
+                <Badge label={project.difficulty} tone="neutral" />
+              )}
+            </View>
+
+            <Text variant="heading">{loc(project.title)}</Text>
+            <Text color="textSecondary">{loc(project.summary)}</Text>
+
+            {unlocked ? (
+              <View style={{ gap: theme.spacing.xs, marginTop: theme.spacing.xs }}>
+                {started ? (
+                  <ProgressBar value={prog.percent / 100} tone={prog.done ? 'success' : 'primary'} />
+                ) : null}
+                <Text variant="caption" color="textMuted">
+                  {started
+                    ? `${prog.completed}/${prog.total} ${t('projects.steps')} ${t('projects.done')}`
+                    : `${project.steps.length} ${t('projects.steps')} · ${project.estimatedMinutes} ${t('learn.minutes')}`}
+                </Text>
+              </View>
+            ) : (
+              <Text variant="caption" color="textMuted">
+                {t('projects.unlockHint')}
+              </Text>
+            )}
+          </Card>
+        );
+      })}
     </Screen>
   );
 }

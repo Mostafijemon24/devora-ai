@@ -5,8 +5,9 @@ import {
   getLessonsForModule,
   getModuleBySlug,
 } from '@devora/curriculum';
-import type { Lesson, Module } from '@devora/shared';
+import type { Lesson, Module, Project } from '@devora/shared';
 import { masteryPercent } from '@devora/shared';
+import type { ProjectRecord } from '@/stores/progress-store';
 
 export type CompletedMap = Record<string, { completedAt: string }>;
 
@@ -101,3 +102,26 @@ export function lessonsCompletedToday(completed: CompletedMap): number {
 }
 
 export const TOTAL_LESSONS = LESSONS.length;
+
+/** Progress across a project's build steps. */
+export function projectProgress(project: Project, record: ProjectRecord | undefined): ModuleProgress {
+  const total = project.steps.length;
+  const done = record ? project.steps.filter((s) => record.steps[s.id]).length : 0;
+  return {
+    completed: done,
+    total,
+    percent: masteryPercent(done, total),
+    done: total > 0 && done === total,
+  };
+}
+
+/** A project unlocks when its prerequisite modules are fully completed. */
+export function isProjectUnlocked(project: Project, completed: CompletedMap): boolean {
+  if (project.prerequisites.length === 0) return true;
+  return project.prerequisites.every((slug) => {
+    const prereq = getModuleBySlug(slug);
+    if (!prereq) return true;
+    const p = moduleProgress(prereq.id, completed);
+    return p.total === 0 ? true : p.done;
+  });
+}

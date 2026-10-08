@@ -1,5 +1,6 @@
 import type { Exercise, Lesson, Module, Quiz } from '@devora/shared';
 import { LEVELS, SKILLS, TOTAL_LEVELS, type LevelMeta } from './levels';
+export { PROJECTS, getProjectBySlug, getProjectById } from './projects';
 import { foundationsLessons, foundationsQuizzes } from './lessons/foundations';
 import { htmlExercises, htmlLessons, htmlQuizzes } from './lessons/html';
 import { cssExercises, cssLessons, cssQuizzes } from './lessons/css';
