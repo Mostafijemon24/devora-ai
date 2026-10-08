@@ -37,6 +37,8 @@ export function Card({ children, onPress, elevated = false, style, disabled }: C
       <Pressable
         onPress={onPress}
         disabled={disabled}
+        accessibilityRole="button"
+        accessibilityState={{ disabled: !!disabled }}
         style={({ pressed }) => [base, { opacity: pressed || disabled ? 0.7 : 1 }, style]}
       >
         {children}
