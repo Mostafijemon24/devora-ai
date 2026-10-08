@@ -1,6 +1,6 @@
 {
   "name": "devora-ai",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "private": true,
   "description": "Devora AI — Bilingual (বাংলা ↔ English) AI-powered Full-Stack Developer Mentor mobile learning platform",
   "packageManager": "pnpm@11.21.0",
@@ -15,6 +15,7 @@
     "lint": "turbo run lint",
     "test": "turbo run test",
     "build": "turbo run build",
+    "verify": "turbo run typecheck lint test",
     "format": "prettier --write \"**/*.{ts,tsx,js,jsx,json,md}\""
   },
   "devDependencies": {
