@@ -17,6 +17,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { queryClient } from '@/lib/query-client';
 import { useAuthStore } from '@/stores/auth-store';
+import { useMentorStore } from '@/stores/mentor-store';
 import { useOnboardingStore } from '@/stores/onboarding-store';
 import { useProgressStore } from '@/stores/progress-store';
 import { useSettingsStore } from '@/stores/settings-store';
@@ -50,6 +51,8 @@ function RootNavigator() {
   const resetOnboarding = useOnboardingStore((s) => s.reset);
   const loadProgress = useProgressStore((s) => s.loadForUser);
   const resetProgress = useProgressStore((s) => s.reset);
+  const loadMentor = useMentorStore((s) => s.loadForUser);
+  const resetMentor = useMentorStore((s) => s.reset);
   const segments = useSegments();
 
   // Restore any persisted session once on startup.
@@ -62,11 +65,22 @@ function RootNavigator() {
     if (authStatus === 'authenticated' && userId) {
       loadOnboarding(userId);
       loadProgress(userId);
+      loadMentor(userId);
     } else if (authStatus === 'unauthenticated') {
       resetOnboarding();
       resetProgress();
+      resetMentor();
     }
-  }, [authStatus, userId, loadOnboarding, resetOnboarding, loadProgress, resetProgress]);
+  }, [
+    authStatus,
+    userId,
+    loadOnboarding,
+    resetOnboarding,
+    loadProgress,
+    resetProgress,
+    loadMentor,
+    resetMentor,
+  ]);
 
   const authReady = settingsHydrated && authStatus !== 'loading';
   const onboardingReady =

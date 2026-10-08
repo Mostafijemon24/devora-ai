@@ -16,6 +16,16 @@ export type MentorMode = z.infer<typeof MentorModeSchema>;
 export const ChatRoleSchema = z.enum(['user', 'assistant', 'system']);
 export type ChatRole = z.infer<typeof ChatRoleSchema>;
 
+/** Progressive hint ladder levels (Section 8). */
+export const HintLevelSchema = z.enum([
+  'hint_1',
+  'hint_2',
+  'strong_hint',
+  'explanation',
+  'full_solution',
+]);
+export type HintLevel = z.infer<typeof HintLevelSchema>;
+
 /**
  * Structured context the server builds per request (Section 27).
  * The full curriculum is NEVER sent — only relevant, compressed context.
@@ -32,6 +42,8 @@ export const MentorContextSchema = z.object({
   /** Concept slugs the learner has mastered. */
   strongAreas: z.array(z.string()).default([]),
   currentProjectSlug: z.string().optional(),
+  /** How far up the hint ladder the learner already is (debugger/hint modes). */
+  hintLevel: HintLevelSchema.optional(),
   /** Budgeted, truncated recent conversation (Section 44). */
   recentMessages: z
     .array(z.object({ role: ChatRoleSchema, content: z.string() }))
@@ -89,13 +101,34 @@ export const DebugResponseSchema = BaseResponse.extend({
   solution: z.string().optional(),
 });
 
-/** Progressive hint ladder (Section 8). */
 export const HintResponseSchema = BaseResponse.extend({
   type: z.literal('hint'),
-  level: z.enum(['hint_1', 'hint_2', 'strong_hint', 'explanation', 'full_solution']),
+  level: HintLevelSchema,
   content: z.string(),
   hasMore: z.boolean(),
 });
+
+/** The fixed order in which hints escalate (answer is never first). */
+export const HINT_LADDER: HintLevel[] = [
+  'hint_1',
+  'hint_2',
+  'strong_hint',
+  'explanation',
+  'full_solution',
+];
+
+/**
+ * Advances the hint ladder. Returns the next level and whether more remain.
+ * Passing `undefined` starts at the gentlest hint.
+ */
+export function nextHintLevel(current?: HintLevel): { level: HintLevel; hasMore: boolean } {
+  const idx = current ? HINT_LADDER.indexOf(current) : -1;
+  const nextIdx = Math.min(idx + 1, HINT_LADDER.length - 1);
+  return {
+    level: HINT_LADDER[nextIdx]!,
+    hasMore: nextIdx < HINT_LADDER.length - 1,
+  };
+}
 
 export const SocraticResponseSchema = BaseResponse.extend({
   type: z.literal('socratic'),

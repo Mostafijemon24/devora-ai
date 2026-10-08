@@ -15,6 +15,7 @@ import {
 } from '@/components/ui';
 import { useTranslation } from '@/i18n';
 import { useAuthStore } from '@/stores/auth-store';
+import { useMentorStore } from '@/stores/mentor-store';
 import { useProgressStore } from '@/stores/progress-store';
 import { useTheme } from '@/theme';
 
@@ -30,6 +31,8 @@ export default function ExerciseScreen() {
   const userId = useAuthStore((s) => s.session?.user.id);
   const exercises = useProgressStore((s) => s.exercises);
   const completeExercise = useProgressStore((s) => s.completeExercise);
+  const setMentorMode = useMentorStore((s) => s.setMode);
+  const setMentorHints = useMentorStore((s) => s.setHints);
 
   const isCodeType = exercise?.type === 'coding' || exercise?.type === 'fix_the_bug';
   const [value, setValue] = useState(exercise?.starterCode ?? '');
@@ -195,6 +198,19 @@ export default function ExerciseScreen() {
             variant="ghost"
             fullWidth
             onPress={() => setShowSolution(true)}
+          />
+        ) : null}
+
+        {isCodeType ? (
+          <Button
+            label={`🤖 ${t('mentor.reviewMyCode')}`}
+            variant="secondary"
+            fullWidth
+            onPress={() => {
+              setMentorMode('code_reviewer');
+              setMentorHints({ currentCode: value });
+              router.push('/mentor');
+            }}
           />
         ) : null}
       </Screen>
