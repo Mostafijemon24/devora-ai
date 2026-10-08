@@ -1,12 +1,20 @@
-import { LANGUAGE_LABELS, type Language } from '@devora/shared';
+import { LANGUAGE_LABELS, formatReminderTime, type Language } from '@devora/shared';
 import { Stack, router } from 'expo-router';
-import { Pressable, View } from 'react-native';
+import { Pressable, Switch, View } from 'react-native';
 import { Button, Card, Screen, Text } from '@/components/ui';
 import { useTranslation } from '@/i18n';
+import { syncReminders } from '@/lib/reminders-sync';
 import { useAuthStore } from '@/stores/auth-store';
 import { useNetworkStore } from '@/stores/network-store';
 import { useSettingsStore, type ThemeMode } from '@/stores/settings-store';
 import { useTheme } from '@/theme';
+
+const REMINDER_PRESETS: { hour: number; minute: number }[] = [
+  { hour: 9, minute: 0 },
+  { hour: 13, minute: 0 },
+  { hour: 19, minute: 0 },
+  { hour: 21, minute: 0 },
+];
 
 function OptionRow({
   label,
@@ -47,11 +55,26 @@ export default function SettingsScreen() {
   const session = useAuthStore((s) => s.session);
   const logout = useAuthStore((s) => s.logout);
   const online = useNetworkStore((s) => s.online);
+  const notificationsEnabled = useSettingsStore((s) => s.notificationsEnabled);
+  const reminderHour = useSettingsStore((s) => s.reminderHour);
+  const reminderMinute = useSettingsStore((s) => s.reminderMinute);
+  const setNotificationsEnabled = useSettingsStore((s) => s.setNotificationsEnabled);
+  const setReminderTime = useSettingsStore((s) => s.setReminderTime);
   const theme = useTheme();
 
   const onLogout = async () => {
     router.back();
     await logout();
+  };
+
+  const onToggleReminders = (value: boolean) => {
+    setNotificationsEnabled(value);
+    void syncReminders();
+  };
+
+  const onPickTime = (hour: number, minute: number) => {
+    setReminderTime(hour, minute);
+    if (notificationsEnabled) void syncReminders();
   };
 
   const languages: Language[] = ['bn', 'en'];
@@ -126,6 +149,72 @@ export default function SettingsScreen() {
             <Text variant="caption" color="textMuted">
               {t('offline.contentReady')}
             </Text>
+          </Card>
+        </View>
+
+        <View style={{ gap: 8 }}>
+          <Text variant="label" color="textSecondary">
+            {t('settings.reminders')}
+          </Text>
+          <Card>
+            <View
+              style={{
+                flexDirection: 'row',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+              }}
+            >
+              <Text style={{ flex: 1, paddingRight: theme.spacing.md }}>
+                {t('settings.reminders.enable')}
+              </Text>
+              <Switch
+                value={notificationsEnabled}
+                onValueChange={onToggleReminders}
+                trackColor={{ true: theme.colors.primary }}
+              />
+            </View>
+            <Text variant="caption" color="textMuted">
+              {t('settings.reminders.desc')}
+            </Text>
+
+            {notificationsEnabled ? (
+              <View style={{ marginTop: theme.spacing.md, gap: 8 }}>
+                <Text variant="label" color="textSecondary">
+                  {t('settings.reminders.time')}
+                </Text>
+                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+                  {REMINDER_PRESETS.map((preset) => {
+                    const selected =
+                      preset.hour === reminderHour && preset.minute === reminderMinute;
+                    return (
+                      <Pressable
+                        key={formatReminderTime(preset.hour, preset.minute)}
+                        onPress={() => onPickTime(preset.hour, preset.minute)}
+                        accessibilityRole="radio"
+                        accessibilityState={{ selected }}
+                        style={{
+                          paddingVertical: theme.spacing.sm,
+                          paddingHorizontal: theme.spacing.md,
+                          borderRadius: theme.radius.md,
+                          borderWidth: 1,
+                          borderColor: selected ? theme.colors.primary : theme.colors.border,
+                          backgroundColor: selected
+                            ? theme.colors.primarySoft
+                            : theme.colors.surface,
+                        }}
+                      >
+                        <Text
+                          weight={selected ? 'semibold' : 'regular'}
+                          style={{ color: selected ? theme.colors.primary : theme.colors.text }}
+                        >
+                          {formatReminderTime(preset.hour, preset.minute)}
+                        </Text>
+                      </Pressable>
+                    );
+                  })}
+                </View>
+              </View>
+            ) : null}
           </Card>
         </View>
       </Screen>

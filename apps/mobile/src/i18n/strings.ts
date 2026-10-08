@@ -237,6 +237,24 @@ export const strings = {
   'settings.theme.dark': { bn: 'ডার্ক', en: 'Dark' },
   'settings.theme.system': { bn: 'সিস্টেম', en: 'System' },
 
+  // Notifications / reminders
+  'settings.reminders': { bn: 'দৈনিক রিমাইন্ডার', en: 'Daily reminder' },
+  'settings.reminders.desc': {
+    bn: 'প্রতিদিন শেখার কথা মনে করিয়ে দিতে একটি নোটিফিকেশন পাঠাই — পুরোটাই তোমার ডিভাইসে।',
+    en: 'Get a daily nudge to keep your streak alive — scheduled right on your device.',
+  },
+  'settings.reminders.enable': { bn: 'রিমাইন্ডার চালু করো', en: 'Enable reminder' },
+  'settings.reminders.time': { bn: 'রিমাইন্ডারের সময়', en: 'Reminder time' },
+  'settings.reminders.denied': {
+    bn: 'নোটিফিকেশনের অনুমতি দেওয়া হয়নি। ফোনের সেটিংস থেকে অনুমতি দাও।',
+    en: 'Notification permission was denied. Enable it from your phone settings.',
+  },
+  'reminder.title': { bn: 'শেখার সময় হয়েছে! 📚', en: 'Time to learn! 📚' },
+  'reminder.body': {
+    bn: 'আজকের পাঠ শেষ করে স্ট্রিক ধরে রাখো। চলো শুরু করি!',
+    en: "Finish today's lesson and keep your streak going. Let's go!",
+  },
+
   // Auth
   'auth.login': { bn: 'লগইন', en: 'Log in' },
   'auth.register': { bn: 'রেজিস্টার', en: 'Sign up' },
