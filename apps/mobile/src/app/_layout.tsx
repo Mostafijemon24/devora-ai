@@ -17,6 +17,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { queryClient } from '@/lib/query-client';
 import { useAuthStore } from '@/stores/auth-store';
+import { useOnboardingStore } from '@/stores/onboarding-store';
 import { useSettingsStore } from '@/stores/settings-store';
 import { ThemeProvider, useTheme } from '@/theme';
 
@@ -41,7 +42,11 @@ function RootNavigator() {
   const theme = useTheme();
   const settingsHydrated = useSettingsStore((s) => s.hydrated);
   const authStatus = useAuthStore((s) => s.status);
+  const userId = useAuthStore((s) => s.session?.user.id);
   const initializeAuth = useAuthStore((s) => s.initialize);
+  const onboardingStatus = useOnboardingStore((s) => s.status);
+  const loadOnboarding = useOnboardingStore((s) => s.loadForUser);
+  const resetOnboarding = useOnboardingStore((s) => s.reset);
   const segments = useSegments();
 
   // Restore any persisted session once on startup.
@@ -49,7 +54,19 @@ function RootNavigator() {
     initializeAuth();
   }, [initializeAuth]);
 
-  const ready = settingsHydrated && authStatus !== 'loading';
+  // Load (or reset) onboarding state whenever the auth state changes.
+  useEffect(() => {
+    if (authStatus === 'authenticated' && userId) {
+      loadOnboarding(userId);
+    } else if (authStatus === 'unauthenticated') {
+      resetOnboarding();
+    }
+  }, [authStatus, userId, loadOnboarding, resetOnboarding]);
+
+  const authReady = settingsHydrated && authStatus !== 'loading';
+  const onboardingReady =
+    authStatus !== 'authenticated' || onboardingStatus === 'needed' || onboardingStatus === 'done';
+  const ready = authReady && onboardingReady;
 
   useEffect(() => {
     if (ready) {
@@ -57,16 +74,23 @@ function RootNavigator() {
     }
   }, [ready]);
 
-  // Route protection (Section 19): unauthenticated users are kept in (auth).
+  // Route protection (Sections 19 & 3): auth gate, then onboarding gate.
   useEffect(() => {
     if (!ready) return;
-    const inAuthGroup = segments[0] === '(auth)';
-    if (authStatus === 'unauthenticated' && !inAuthGroup) {
-      router.replace('/(auth)/login');
-    } else if (authStatus === 'authenticated' && inAuthGroup) {
-      router.replace('/');
+    const group = segments[0];
+    const inAuth = group === '(auth)';
+    const inOnboarding = group === '(onboarding)';
+
+    if (authStatus === 'unauthenticated') {
+      if (!inAuth) router.replace('/(auth)/login');
+      return;
     }
-  }, [ready, authStatus, segments]);
+    if (onboardingStatus === 'needed') {
+      if (!inOnboarding) router.replace('/(onboarding)');
+    } else if (onboardingStatus === 'done') {
+      if (inAuth || inOnboarding) router.replace('/');
+    }
+  }, [ready, authStatus, onboardingStatus, segments]);
 
   if (!ready) {
     return null;
