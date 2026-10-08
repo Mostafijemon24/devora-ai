@@ -32,6 +32,11 @@ export interface MistakeRecord {
   at: string; // ISO datetime
 }
 
+export interface ProjectRecord {
+  steps: Record<string, true>;
+  completedAt: string | null;
+}
+
 interface PersistedProgress {
   lessons: Record<string, CompletedLesson>;
   xp: number;
@@ -39,6 +44,7 @@ interface PersistedProgress {
   quizzes: Record<string, QuizRecord>;
   mistakes: MistakeRecord[];
   exercises: Record<string, { completedAt: string }>;
+  projects: Record<string, ProjectRecord>;
 }
 
 export interface RecordQuizInput {
@@ -56,6 +62,14 @@ interface ProgressState extends PersistedProgress {
   recordQuiz: (userId: string, input: RecordQuizInput) => Promise<number>;
   /** Marks an exercise solved (idempotent — no double XP). Returns true if newly solved. */
   completeExercise: (userId: string, exerciseId: string) => Promise<boolean>;
+  /** Toggles a project step. Awards XP the first time all steps are complete. */
+  setProjectStep: (
+    userId: string,
+    projectId: string,
+    stepId: string,
+    done: boolean,
+    totalSteps: number,
+  ) => Promise<{ justCompleted: boolean; xpAwarded: number }>;
   reset: () => void;
 }
 
@@ -68,6 +82,7 @@ const EMPTY: PersistedProgress = {
   quizzes: {},
   mistakes: [],
   exercises: {},
+  projects: {},
 };
 
 export const useProgressStore = create<ProgressState>((set, get) => ({
@@ -90,6 +105,7 @@ export const useProgressStore = create<ProgressState>((set, get) => ({
         quizzes: parsed.quizzes ?? {},
         mistakes: parsed.mistakes ?? [],
         exercises: parsed.exercises ?? {},
+        projects: parsed.projects ?? {},
         status: 'ready',
       });
     } catch {
@@ -112,6 +128,7 @@ export const useProgressStore = create<ProgressState>((set, get) => ({
       quizzes: state.quizzes,
       mistakes: state.mistakes,
       exercises: state.exercises,
+      projects: state.projects,
     };
 
     set(next);
@@ -155,6 +172,7 @@ export const useProgressStore = create<ProgressState>((set, get) => ({
       quizzes,
       mistakes,
       exercises: state.exercises,
+      projects: state.projects,
     };
 
     set(next);
@@ -177,11 +195,48 @@ export const useProgressStore = create<ProgressState>((set, get) => ({
       quizzes: state.quizzes,
       mistakes: state.mistakes,
       exercises,
+      projects: state.projects,
     };
 
     set(next);
     await persist(userId, next);
     return true;
+  },
+
+  setProjectStep: async (userId, projectId, stepId, done, totalSteps) => {
+    const state = get();
+    const prev = state.projects[projectId] ?? { steps: {}, completedAt: null };
+
+    const steps = { ...prev.steps };
+    if (done) {
+      steps[stepId] = true;
+    } else {
+      delete steps[stepId];
+    }
+
+    const doneCount = Object.keys(steps).length;
+    const justCompleted = totalSteps > 0 && doneCount === totalSteps && !prev.completedAt;
+    const xpAwarded = justCompleted ? XP_REWARDS.project_completed : 0;
+    const completedAt = prev.completedAt ?? (justCompleted ? new Date().toISOString() : null);
+
+    const projects: Record<string, ProjectRecord> = {
+      ...state.projects,
+      [projectId]: { steps, completedAt },
+    };
+    const next: PersistedProgress = {
+      lessons: state.lessons,
+      xp: state.xp + xpAwarded,
+      // Only count ticking a step as daily activity, not unticking.
+      streak: done ? nextStreak(state.streak, isoDate()) : state.streak,
+      quizzes: state.quizzes,
+      mistakes: state.mistakes,
+      exercises: state.exercises,
+      projects,
+    };
+
+    set(next);
+    await persist(userId, next);
+    return { justCompleted, xpAwarded };
   },
 
   reset: () => set({ ...EMPTY, status: 'idle' }),
