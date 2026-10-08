@@ -5,6 +5,7 @@ export * from './onboarding';
 export * from './curriculum';
 export * from './project';
 export * from './progress';
+export * from './spaced-repetition';
 export * from './quiz';
 export * from './exercise';
 export * from './ai';

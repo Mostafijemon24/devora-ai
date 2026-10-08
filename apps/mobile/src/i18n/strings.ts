@@ -28,6 +28,27 @@ export const strings = {
   'home.days': { bn: 'দিন', en: 'days' },
   'home.recommended': { bn: 'সুপারিশকৃত', en: 'Recommended' },
   'home.weakArea': { bn: 'দুর্বল জায়গা', en: 'Weak area' },
+  'home.plan.title': { bn: 'আজকের প্ল্যান', en: "Today's plan" },
+  'home.plan.allDone': { bn: 'আজকের সব কাজ শেষ! 🎉', en: "You've finished today's plan! 🎉" },
+  'home.plan.review': { bn: 'রিভিউ করো', en: 'Review due concepts' },
+  'home.plan.reviewCount': { bn: 'টি রিভিউ বাকি', en: 'due' },
+  'home.plan.reviewDone': { bn: 'কোনো রিভিউ বাকি নেই', en: 'No reviews due' },
+  'home.plan.continue': { bn: 'পরের পাঠ শুরু করো', en: 'Continue to the next lesson' },
+  'home.plan.continueDone': { bn: 'সব পাঠ শেষ', en: 'All lessons complete' },
+  'home.plan.goal': { bn: 'আজকের লক্ষ্য পূরণ করো', en: "Reach today's goal" },
+  'home.plan.practice': { bn: 'একটি চ্যালেঞ্জ অনুশীলন করো', en: 'Practice a challenge' },
+  'home.plan.practiceDone': { bn: 'সব চ্যালেঞ্জ শেষ', en: 'All challenges solved' },
+
+  // Review (spaced repetition)
+  'review.title': { bn: 'রিভিউ', en: 'Review' },
+  'review.subtitle': { bn: 'স্পেসড রিপিটিশন — ভুলে যাওয়ার আগে ঝালিয়ে নাও', en: 'Spaced repetition — refresh before you forget' },
+  'review.allDone': { bn: 'দারুণ! এখন কোনো রিভিউ বাকি নেই। 🎉', en: 'All caught up — no reviews due. 🎉' },
+  'review.open': { bn: 'পাঠ আবার দেখো', en: 'Reopen lesson' },
+  'review.howWell': { bn: 'কতটা মনে ছিল?', en: 'How well did you recall it?' },
+  'review.again': { bn: 'আবার', en: 'Again' },
+  'review.hard': { bn: 'কঠিন', en: 'Hard' },
+  'review.good': { bn: 'ভালো', en: 'Good' },
+  'review.easy': { bn: 'সহজ', en: 'Easy' },
   'home.currentProject': { bn: 'চলমান প্রজেক্ট', en: 'Current project' },
 
   // Learn
