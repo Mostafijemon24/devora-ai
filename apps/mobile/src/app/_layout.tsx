@@ -111,6 +111,7 @@ function RootNavigator() {
         <Stack.Screen name="settings" options={{ headerShown: true, presentation: 'modal' }} />
         <Stack.Screen name="lesson/[slug]" options={{ headerShown: true }} />
         <Stack.Screen name="learn/[module]" options={{ headerShown: true }} />
+        <Stack.Screen name="quiz/[id]" options={{ headerShown: true }} />
         <Stack.Screen name="progress" options={{ headerShown: true }} />
       </Stack>
     </NavThemeProvider>

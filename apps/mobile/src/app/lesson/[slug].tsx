@@ -29,9 +29,12 @@ export default function LessonScreen() {
   const userId = useAuthStore((s) => s.session?.user.id);
   const completedMap = useProgressStore((s) => s.lessons);
   const completeLesson = useProgressStore((s) => s.completeLesson);
+  const quizzes = useProgressStore((s) => s.quizzes);
 
   const isCompleted = lesson ? Boolean(completedMap[lesson.id]) : false;
   const next = lesson ? nextLessonInModule(lesson) : undefined;
+  const quizId = lesson?.quizId;
+  const quizPassed = quizId ? Boolean(quizzes[quizId]?.passed) : false;
 
   const onComplete = async () => {
     if (!lesson || !userId) return;
@@ -146,6 +149,22 @@ export default function LessonScreen() {
         ) : null}
 
         <Card elevated style={{ marginTop: theme.spacing.md }}>
+          {quizId ? (
+            <>
+              {quizPassed ? (
+                <Text color="success" weight="semibold">
+                  {t('lesson.quizPassed')}
+                </Text>
+              ) : null}
+              <Button
+                label={quizPassed ? t('lesson.retakeQuiz') : t('lesson.takeQuiz')}
+                variant={quizPassed ? 'secondary' : 'primary'}
+                fullWidth
+                onPress={() => router.push({ pathname: '/quiz/[id]', params: { id: quizId } })}
+              />
+            </>
+          ) : null}
+
           {isCompleted ? (
             <>
               <Text color="success" weight="semibold">
@@ -153,6 +172,7 @@ export default function LessonScreen() {
               </Text>
               <Button
                 label={next ? t('lesson.next') : t('lesson.finishModule')}
+                variant="secondary"
                 fullWidth
                 onPress={goNext}
               />
