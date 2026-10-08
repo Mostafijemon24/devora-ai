@@ -3,7 +3,10 @@ import {
   EMPTY_STREAK,
   XP_REWARDS,
   nextStreak,
+  scheduleReview,
   type QuizResult,
+  type ReviewGrade,
+  type ReviewState,
   type StreakState,
 } from '@devora/shared';
 import { create } from 'zustand';
@@ -45,6 +48,8 @@ interface PersistedProgress {
   mistakes: MistakeRecord[];
   exercises: Record<string, { completedAt: string }>;
   projects: Record<string, ProjectRecord>;
+  /** Spaced-repetition schedule keyed by concept (lessonId). */
+  reviews: Record<string, ReviewState>;
 }
 
 export interface RecordQuizInput {
@@ -70,6 +75,8 @@ interface ProgressState extends PersistedProgress {
     done: boolean,
     totalSteps: number,
   ) => Promise<{ justCompleted: boolean; xpAwarded: number }>;
+  /** Records a spaced-repetition review outcome for a concept (lessonId). */
+  reviewConcept: (userId: string, conceptId: string, grade: ReviewGrade) => Promise<void>;
   reset: () => void;
 }
 
@@ -83,6 +90,7 @@ const EMPTY: PersistedProgress = {
   mistakes: [],
   exercises: {},
   projects: {},
+  reviews: {},
 };
 
 export const useProgressStore = create<ProgressState>((set, get) => ({
@@ -106,6 +114,7 @@ export const useProgressStore = create<ProgressState>((set, get) => ({
         mistakes: parsed.mistakes ?? [],
         exercises: parsed.exercises ?? {},
         projects: parsed.projects ?? {},
+        reviews: parsed.reviews ?? {},
         status: 'ready',
       });
     } catch {
@@ -117,6 +126,7 @@ export const useProgressStore = create<ProgressState>((set, get) => ({
     const state = get();
     if (state.lessons[lessonId]) return false; // already done
 
+    const today = isoDate();
     const lessons = {
       ...state.lessons,
       [lessonId]: { completedAt: new Date().toISOString() },
@@ -124,11 +134,13 @@ export const useProgressStore = create<ProgressState>((set, get) => ({
     const next: PersistedProgress = {
       lessons,
       xp: state.xp + XP_REWARDS.lesson_completed,
-      streak: nextStreak(state.streak, isoDate()),
+      streak: nextStreak(state.streak, today),
       quizzes: state.quizzes,
       mistakes: state.mistakes,
       exercises: state.exercises,
       projects: state.projects,
+      // Seed a spaced-repetition review for the concept just learned.
+      reviews: { ...state.reviews, [lessonId]: scheduleReview(state.reviews[lessonId], 'good', today) },
     };
 
     set(next);
@@ -165,14 +177,21 @@ export const useProgressStore = create<ProgressState>((set, get) => ({
     }));
     const mistakes = [...kept, ...fresh].slice(-MAX_MISTAKES);
 
+    const today = isoDate();
+    // A failed quiz brings the concept back soon; a pass pushes it out.
+    const reviews = {
+      ...state.reviews,
+      [lessonId]: scheduleReview(state.reviews[lessonId], result.passed ? 'good' : 'again', today),
+    };
     const next: PersistedProgress = {
       lessons: state.lessons,
       xp: state.xp + xpAwarded,
-      streak: nextStreak(state.streak, isoDate()),
+      streak: nextStreak(state.streak, today),
       quizzes,
       mistakes,
       exercises: state.exercises,
       projects: state.projects,
+      reviews,
     };
 
     set(next);
@@ -196,6 +215,7 @@ export const useProgressStore = create<ProgressState>((set, get) => ({
       mistakes: state.mistakes,
       exercises,
       projects: state.projects,
+      reviews: state.reviews,
     };
 
     set(next);
@@ -232,11 +252,32 @@ export const useProgressStore = create<ProgressState>((set, get) => ({
       mistakes: state.mistakes,
       exercises: state.exercises,
       projects,
+      reviews: state.reviews,
     };
 
     set(next);
     await persist(userId, next);
     return { justCompleted, xpAwarded };
+  },
+
+  reviewConcept: async (userId, conceptId, grade) => {
+    const state = get();
+    const reviews = {
+      ...state.reviews,
+      [conceptId]: scheduleReview(state.reviews[conceptId], grade, isoDate()),
+    };
+    const next: PersistedProgress = {
+      lessons: state.lessons,
+      xp: state.xp,
+      streak: state.streak,
+      quizzes: state.quizzes,
+      mistakes: state.mistakes,
+      exercises: state.exercises,
+      projects: state.projects,
+      reviews,
+    };
+    set({ reviews });
+    await persist(userId, next);
   },
 
   reset: () => set({ ...EMPTY, status: 'idle' }),
