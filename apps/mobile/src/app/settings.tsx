@@ -54,6 +54,7 @@ export default function SettingsScreen() {
   const setThemeMode = useSettingsStore((s) => s.setThemeMode);
   const session = useAuthStore((s) => s.session);
   const logout = useAuthStore((s) => s.logout);
+  const isAdmin = session?.user.role === 'admin';
   const online = useNetworkStore((s) => s.online);
   const notificationsEnabled = useSettingsStore((s) => s.notificationsEnabled);
   const reminderHour = useSettingsStore((s) => s.reminderHour);
@@ -217,6 +218,33 @@ export default function SettingsScreen() {
             ) : null}
           </Card>
         </View>
+
+        {isAdmin ? (
+          <View style={{ gap: 8 }}>
+            <Text variant="label" color="textSecondary">
+              {t('admin.title')}
+            </Text>
+            <Card>
+              <Pressable
+                onPress={() => router.push('/admin')}
+                accessibilityRole="button"
+                style={{
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                }}
+              >
+                <View style={{ flex: 1, paddingRight: theme.spacing.md, gap: 2 }}>
+                  <Text weight="semibold">{t('admin.open')}</Text>
+                  <Text variant="caption" color="textMuted">
+                    {t('admin.subtitle')}
+                  </Text>
+                </View>
+                <Text style={{ color: theme.colors.textMuted }}>›</Text>
+              </Pressable>
+            </Card>
+          </View>
+        ) : null}
       </Screen>
     </>
   );
