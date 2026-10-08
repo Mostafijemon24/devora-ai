@@ -10,7 +10,7 @@
     "web": "expo start --web",
     "typecheck": "tsc --noEmit",
     "lint": "expo lint",
-    "test": "echo \"(mobile tests added in Testing phase)\" && exit 0"
+    "test": "vitest run"
   },
   "dependencies": {
     "@devora/curriculum": "workspace:*",
@@ -47,6 +47,7 @@
   },
   "devDependencies": {
     "@types/react": "~19.2.2",
-    "typescript": "~6.0.3"
+    "typescript": "~6.0.3",
+    "vitest": "^2.1.8"
   }
 }
