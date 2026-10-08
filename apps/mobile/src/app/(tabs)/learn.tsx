@@ -3,8 +3,11 @@ import type { Module } from '@devora/shared';
 import { router } from 'expo-router';
 import { View } from 'react-native';
 import { ScreenHeader } from '@/components/screen-header';
-import { Badge, Card, Screen, Text } from '@/components/ui';
+import { Badge, Card, ProgressBar, Screen, Text } from '@/components/ui';
+import { isModuleUnlocked, moduleProgress } from '@/lib/progress';
 import { useTranslation } from '@/i18n';
+import { useProgressStore } from '@/stores/progress-store';
+import { useTheme } from '@/theme';
 
 function difficultyTone(difficulty: Module['difficulty']) {
   switch (difficulty) {
@@ -19,7 +22,9 @@ function difficultyTone(difficulty: Module['difficulty']) {
 }
 
 export default function LearnScreen() {
+  const theme = useTheme();
   const { t, loc } = useTranslation();
+  const completed = useProgressStore((s) => s.lessons);
 
   return (
     <Screen scroll>
@@ -27,8 +32,10 @@ export default function LearnScreen() {
 
       {MODULES.map((mod) => {
         const lessonCount = getLessonsForModule(mod.id).length;
-        // Phase 1 rule: Level 0 or any module with authored lessons is available.
-        const available = mod.level === 0 || lessonCount > 0;
+        const hasLessons = lessonCount > 0;
+        const unlocked = isModuleUnlocked(mod, completed);
+        const available = unlocked && hasLessons;
+        const prog = moduleProgress(mod.id, completed);
 
         return (
           <Card
@@ -43,18 +50,32 @@ export default function LearnScreen() {
           >
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
               <Badge label={`${t('learn.level')} ${mod.level}`} tone="primary" />
-              {available ? (
+              {!unlocked ? (
+                <Badge label={`🔒 ${t('learn.locked')}`} tone="neutral" />
+              ) : prog.done ? (
+                <Badge label={`✓ ${t('learn.completed')}`} tone="success" />
+              ) : hasLessons ? (
                 <Badge label={mod.difficulty} tone={difficultyTone(mod.difficulty)} />
               ) : (
-                <Badge label={`🔒 ${t('learn.locked')}`} tone="neutral" />
+                <Badge label={t('learn.soon')} tone="neutral" />
               )}
             </View>
             <Text variant="heading">{loc(mod.title)}</Text>
             <Text color="textSecondary">{loc(mod.summary)}</Text>
-            <Text variant="caption" color="textMuted">
-              {t('learn.estimatedTime')}: {mod.estimatedMinutes} {t('learn.minutes')}
-              {lessonCount > 0 ? ` · ${lessonCount} ${t('tab.learn').toLowerCase()}` : ''}
-            </Text>
+
+            {available ? (
+              <View style={{ gap: theme.spacing.xs, marginTop: theme.spacing.xs }}>
+                <ProgressBar value={prog.percent / 100} tone={prog.done ? 'success' : 'primary'} />
+                <Text variant="caption" color="textMuted">
+                  {prog.completed}/{prog.total} {t('learn.lessons')} · {mod.estimatedMinutes}{' '}
+                  {t('learn.minutes')}
+                </Text>
+              </View>
+            ) : (
+              <Text variant="caption" color="textMuted">
+                {t('learn.estimatedTime')}: {mod.estimatedMinutes} {t('learn.minutes')}
+              </Text>
+            )}
           </Card>
         );
       })}

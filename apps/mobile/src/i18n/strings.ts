@@ -37,6 +37,25 @@ export const strings = {
   'learn.minutes': { bn: 'মিনিট', en: 'min' },
   'learn.locked': { bn: 'লক', en: 'Locked' },
   'learn.start': { bn: 'শুরু করো', en: 'Start' },
+  'learn.continue': { bn: 'চালিয়ে যাও', en: 'Continue' },
+  'learn.completed': { bn: 'সম্পন্ন', en: 'Completed' },
+  'learn.soon': { bn: 'কনটেন্ট শীঘ্রই', en: 'Content soon' },
+  'learn.lessons': { bn: 'পাঠ', en: 'lessons' },
+
+  // Lesson engine
+  'lesson.markComplete': { bn: 'সম্পন্ন চিহ্নিত করো', en: 'Mark complete' },
+  'lesson.completedBadge': { bn: 'সম্পন্ন ✓', en: 'Completed ✓' },
+  'lesson.next': { bn: 'পরবর্তী পাঠ', en: 'Next lesson' },
+  'lesson.finishModule': { bn: 'মডিউল শেষ', en: 'Finish module' },
+  'lesson.xpEarned': { bn: 'XP অর্জন!', en: 'XP earned!' },
+
+  // Progress
+  'progress.title': { bn: 'অগ্রগতি', en: 'Progress' },
+  'progress.level': { bn: 'লেভেল', en: 'Level' },
+  'progress.xp': { bn: 'XP', en: 'XP' },
+  'progress.mastery': { bn: 'স্কিল মাস্টারি', en: 'Skill mastery' },
+  'progress.lessonsDone': { bn: 'সম্পন্ন পাঠ', en: 'Lessons done' },
+  'progress.longestStreak': { bn: 'দীর্ঘতম স্ট্রিক', en: 'Longest streak' },
 
   // Practice
   'practice.title': { bn: 'অনুশীলন', en: 'Practice' },

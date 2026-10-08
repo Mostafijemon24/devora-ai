@@ -18,6 +18,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { queryClient } from '@/lib/query-client';
 import { useAuthStore } from '@/stores/auth-store';
 import { useOnboardingStore } from '@/stores/onboarding-store';
+import { useProgressStore } from '@/stores/progress-store';
 import { useSettingsStore } from '@/stores/settings-store';
 import { ThemeProvider, useTheme } from '@/theme';
 
@@ -47,6 +48,8 @@ function RootNavigator() {
   const onboardingStatus = useOnboardingStore((s) => s.status);
   const loadOnboarding = useOnboardingStore((s) => s.loadForUser);
   const resetOnboarding = useOnboardingStore((s) => s.reset);
+  const loadProgress = useProgressStore((s) => s.loadForUser);
+  const resetProgress = useProgressStore((s) => s.reset);
   const segments = useSegments();
 
   // Restore any persisted session once on startup.
@@ -54,14 +57,16 @@ function RootNavigator() {
     initializeAuth();
   }, [initializeAuth]);
 
-  // Load (or reset) onboarding state whenever the auth state changes.
+  // Load (or reset) per-user state whenever the auth state changes.
   useEffect(() => {
     if (authStatus === 'authenticated' && userId) {
       loadOnboarding(userId);
+      loadProgress(userId);
     } else if (authStatus === 'unauthenticated') {
       resetOnboarding();
+      resetProgress();
     }
-  }, [authStatus, userId, loadOnboarding, resetOnboarding]);
+  }, [authStatus, userId, loadOnboarding, resetOnboarding, loadProgress, resetProgress]);
 
   const authReady = settingsHydrated && authStatus !== 'loading';
   const onboardingReady =
@@ -106,6 +111,7 @@ function RootNavigator() {
         <Stack.Screen name="settings" options={{ headerShown: true, presentation: 'modal' }} />
         <Stack.Screen name="lesson/[slug]" options={{ headerShown: true }} />
         <Stack.Screen name="learn/[module]" options={{ headerShown: true }} />
+        <Stack.Screen name="progress" options={{ headerShown: true }} />
       </Stack>
     </NavThemeProvider>
   );
