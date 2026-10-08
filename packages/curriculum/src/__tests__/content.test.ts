@@ -38,6 +38,17 @@ describe('curriculum content integrity', () => {
     }
   });
 
+  it('Level 6 (DOM) is authored with lessons, exercises and quizzes', () => {
+    const domLessons = getLessonsForModule('dom');
+    expect(domLessons.length).toBeGreaterThanOrEqual(6);
+    for (const lesson of domLessons) {
+      expect(lesson.quizId).toBeTruthy();
+      expect(lesson.content.motivation.bn.length).toBeGreaterThan(0);
+      expect(lesson.content.analogy.en.length).toBeGreaterThan(0);
+    }
+    expect(EXERCISES.some((e) => e.lessonId.startsWith('dom.'))).toBe(true);
+  });
+
   it('every referenced exerciseId and quizId exists', () => {
     for (const lesson of LESSONS) {
       for (const exId of lesson.exerciseIds) {
