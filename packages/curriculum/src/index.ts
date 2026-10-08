@@ -1,6 +1,10 @@
 import type { Exercise, Lesson, Module, Quiz } from '@devora/shared';
 import { LEVELS, SKILLS, TOTAL_LEVELS, type LevelMeta } from './levels';
-import { foundationsLessons } from './lessons/foundations';
+import { foundationsLessons, foundationsQuizzes } from './lessons/foundations';
+import { htmlExercises, htmlLessons, htmlQuizzes } from './lessons/html';
+import { cssExercises, cssLessons, cssQuizzes } from './lessons/css';
+import { responsiveLessons, responsiveQuizzes } from './lessons/responsive';
+import { tailwindExercises, tailwindLessons, tailwindQuizzes } from './lessons/tailwind';
 import {
   javascriptExercises,
   javascriptLessons,
@@ -26,12 +30,31 @@ export const MODULES: Module[] = LEVELS.map((level, index) => ({
   prerequisites: index === 0 ? [] : [LEVELS[index - 1]!.slug],
 }));
 
-/** All authored lessons currently seeded (content phase expands this). */
-export const LESSONS: Lesson[] = [...foundationsLessons, ...javascriptLessons];
+/** All authored lessons currently seeded (Levels 0–5). */
+export const LESSONS: Lesson[] = [
+  ...foundationsLessons,
+  ...htmlLessons,
+  ...cssLessons,
+  ...responsiveLessons,
+  ...tailwindLessons,
+  ...javascriptLessons,
+];
 
-export const EXERCISES: Exercise[] = [...javascriptExercises];
+export const EXERCISES: Exercise[] = [
+  ...htmlExercises,
+  ...cssExercises,
+  ...tailwindExercises,
+  ...javascriptExercises,
+];
 
-export const QUIZZES: Quiz[] = [...javascriptQuizzes];
+export const QUIZZES: Quiz[] = [
+  ...foundationsQuizzes,
+  ...htmlQuizzes,
+  ...cssQuizzes,
+  ...responsiveQuizzes,
+  ...tailwindQuizzes,
+  ...javascriptQuizzes,
+];
 
 export function getModuleBySlug(slug: string): Module | undefined {
   return MODULES.find((m) => m.slug === slug);
