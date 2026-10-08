@@ -1,0 +1,520 @@
+// Devora AI — PostgreSQL schema (Phase 18).
+//
+// Localization strategy (18.3): bilingual (and future) content is stored in
+// `Json` columns holding a LocalizedText object ({ "en": "...", "bn": "..." }).
+// Adding a new language is adding a key — no table duplication, no migration.
+//
+// Business logic never touches Prisma directly; it goes through repository
+// interfaces (18.4). This schema is comprehensive/forward-looking; only models
+// with a live consumer today (User) have a Prisma repository wired so far.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  learner
+  admin
+}
+
+enum SkillLevel {
+  none
+  beginner
+  intermediate
+  advanced
+}
+
+enum LearningPace {
+  relaxed
+  steady
+  intense
+}
+
+enum LearningGoalType {
+  first_job
+  switch_to_fullstack
+  learn_react
+  interview_prep
+  build_product
+  hobby
+}
+
+enum Difficulty {
+  beginner
+  easy
+  medium
+  hard
+  expert
+}
+
+enum LessonStatus {
+  locked
+  available
+  in_progress
+  completed
+}
+
+enum ExerciseType {
+  coding
+  fix_the_bug
+  predict_output
+  fill_in_the_blank
+}
+
+enum QuestionType {
+  multiple_choice
+  true_false
+  code_output
+  find_the_bug
+  fill_in_the_blank
+  predict_output
+}
+
+enum MentorMode {
+  teacher
+  socratic
+  code_reviewer
+  debugger
+  project_mentor
+  interviewer
+  career_mentor
+}
+
+enum ChatRole {
+  user
+  assistant
+  system
+}
+
+enum NotificationType {
+  reminder
+  achievement
+  system
+}
+
+// ---------------------------------------------------------------------------
+// Identity & profile
+// ---------------------------------------------------------------------------
+
+model User {
+  id           String    @id @default(uuid()) @db.Uuid
+  email        String    @unique
+  passwordHash String
+  role         Role      @default(learner)
+  verifiedAt   DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  profile          Profile?
+  onboarding       Onboarding?
+  progress         UserProgress?
+  streak           Streak?
+  lessonProgress   LessonProgress[]
+  exerciseAttempts ExerciseAttempt[]
+  quizAttempts     QuizAttempt[]
+  projectProgress  ProjectProgress[]
+  skillMastery     SkillMastery[]
+  reviews          ReviewSchedule[]
+  bookmarks        Bookmark[]
+  notes            Note[]
+  achievements     UserAchievement[]
+  conversations    AIConversation[]
+  notifications    Notification[]
+  refreshTokens    RefreshToken[]
+
+  @@map("users")
+}
+
+model Profile {
+  id                String           @id @default(uuid()) @db.Uuid
+  userId            String           @unique @db.Uuid
+  user              User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name              String
+  avatarUrl         String?
+  preferredLanguage String           @default("bn")
+  pace              LearningPace     @default(steady)
+  dailyMinutes      Int              @default(60)
+  goal              LearningGoalType @default(first_job)
+  createdAt         DateTime         @default(now())
+  updatedAt         DateTime         @updatedAt
+
+  @@map("profiles")
+}
+
+model Onboarding {
+  id          String   @id @default(uuid()) @db.Uuid
+  userId      String   @unique @db.Uuid
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  answers     Json
+  roadmap     Json
+  completedAt DateTime
+
+  @@map("onboarding_records")
+}
+
+// ---------------------------------------------------------------------------
+// Curriculum content (localized via Json)
+// ---------------------------------------------------------------------------
+
+model Skill {
+  id        String         @id
+  slug      String         @unique
+  name      Json
+  order     Int            @default(0)
+  modules   Module[]
+  masteries SkillMastery[]
+
+  @@map("skills")
+}
+
+model Module {
+  id              String   @id
+  slug            String   @unique
+  skillId         String
+  skill           Skill    @relation(fields: [skillId], references: [id], onDelete: Cascade)
+  level           Int
+  title           Json
+  summary         Json
+  order           Int
+  difficulty      Difficulty
+  estimatedMinutes Int
+  prerequisites   String[]
+  lessons         Lesson[]
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@index([skillId])
+  @@map("modules")
+}
+
+model Lesson {
+  id              String           @id
+  slug            String           @unique
+  moduleId        String
+  module          Module           @relation(fields: [moduleId], references: [id], onDelete: Cascade)
+  title           Json
+  order           Int
+  difficulty      Difficulty
+  estimatedMinutes Int
+  content         Json
+  exercises       Exercise[]
+  quiz            Quiz?
+  progress        LessonProgress[]
+  bookmarks       Bookmark[]
+  notes           Note[]
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+
+  @@index([moduleId])
+  @@map("lessons")
+}
+
+model Exercise {
+  id          String            @id
+  lessonId    String
+  lesson      Lesson            @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  type        ExerciseType
+  prompt      Json
+  starterCode String            @default("")
+  solution    String
+  hints       Json
+  difficulty  Difficulty
+  attempts    ExerciseAttempt[]
+
+  @@index([lessonId])
+  @@map("exercises")
+}
+
+model Quiz {
+  id       String        @id
+  lessonId String        @unique
+  lesson   Lesson        @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  questions Question[]
+  attempts QuizAttempt[]
+
+  @@map("quizzes")
+}
+
+model Question {
+  id          String       @id
+  quizId      String
+  quiz        Quiz         @relation(fields: [quizId], references: [id], onDelete: Cascade)
+  type        QuestionType
+  prompt      Json
+  code        String?
+  options     Json
+  answer      Json
+  explanation Json
+  difficulty  Difficulty
+  order       Int          @default(0)
+
+  @@index([quizId])
+  @@map("questions")
+}
+
+model Project {
+  id              String            @id
+  slug            String            @unique
+  skillId         String
+  level           Int
+  title           Json
+  summary         Json
+  difficulty      Difficulty
+  estimatedMinutes Int
+  prerequisites   String[]
+  techTags        String[]
+  requirements    Json
+  tips            Json
+  tasks           ProjectTask[]
+  progress        ProjectProgress[]
+
+  @@map("projects")
+}
+
+model ProjectTask {
+  id          String  @id
+  projectId   String
+  project     Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  title       Json
+  description Json
+  checklist   Json
+  snippet     String?
+  order       Int     @default(0)
+
+  @@index([projectId])
+  @@map("project_tasks")
+}
+
+// ---------------------------------------------------------------------------
+// Per-user progress & gamification
+// ---------------------------------------------------------------------------
+
+model UserProgress {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @unique @db.Uuid
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  xp        Int      @default(0)
+  level     Int      @default(1)
+  updatedAt DateTime @updatedAt
+
+  @@map("user_progress")
+}
+
+model Streak {
+  id             String   @id @default(uuid()) @db.Uuid
+  userId         String   @unique @db.Uuid
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  current        Int      @default(0)
+  longest        Int      @default(0)
+  lastActiveDate String   @default("")
+  updatedAt      DateTime @updatedAt
+
+  @@map("streaks")
+}
+
+model LessonProgress {
+  id          String       @id @default(uuid()) @db.Uuid
+  userId      String       @db.Uuid
+  user        User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  lessonId    String
+  lesson      Lesson       @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  status      LessonStatus @default(available)
+  completedAt DateTime?
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+
+  @@unique([userId, lessonId])
+  @@index([userId])
+  @@map("lesson_progress")
+}
+
+model ExerciseAttempt {
+  id            String   @id @default(uuid()) @db.Uuid
+  userId        String   @db.Uuid
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  exerciseId    String
+  exercise      Exercise @relation(fields: [exerciseId], references: [id], onDelete: Cascade)
+  submittedCode String
+  passed        Boolean
+  createdAt     DateTime @default(now())
+
+  @@index([userId, exerciseId])
+  @@map("exercise_attempts")
+}
+
+model QuizAttempt {
+  id                   String   @id @default(uuid()) @db.Uuid
+  userId               String   @db.Uuid
+  user                 User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  quizId               String
+  quiz                 Quiz     @relation(fields: [quizId], references: [id], onDelete: Cascade)
+  percent              Int
+  passed               Boolean
+  incorrectQuestionIds String[]
+  createdAt            DateTime @default(now())
+
+  @@index([userId, quizId])
+  @@map("quiz_attempts")
+}
+
+model SkillMastery {
+  id          String   @id @default(uuid()) @db.Uuid
+  userId      String   @db.Uuid
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  skillId     String
+  skill       Skill    @relation(fields: [skillId], references: [id], onDelete: Cascade)
+  score       Int      @default(0)
+  lastUpdated DateTime @updatedAt
+
+  @@unique([userId, skillId])
+  @@map("skill_mastery")
+}
+
+model ProjectProgress {
+  id               String    @id @default(uuid()) @db.Uuid
+  userId           String    @db.Uuid
+  user             User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  projectId        String
+  project          Project   @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  completedTaskIds String[]
+  completedAt      DateTime?
+  updatedAt        DateTime  @updatedAt
+
+  @@unique([userId, projectId])
+  @@map("project_progress")
+}
+
+model ReviewSchedule {
+  id           String   @id @default(uuid()) @db.Uuid
+  userId       String   @db.Uuid
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  conceptId    String
+  intervalDays Int
+  ease         Float
+  dueDate      String
+  reps         Int
+  updatedAt    DateTime @updatedAt
+
+  @@unique([userId, conceptId])
+  @@index([userId, dueDate])
+  @@map("review_schedules")
+}
+
+model Bookmark {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @db.Uuid
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  lessonId  String
+  lesson    Lesson   @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@unique([userId, lessonId])
+  @@map("bookmarks")
+}
+
+model Note {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @db.Uuid
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  lessonId  String
+  lesson    Lesson   @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  body      String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([userId, lessonId])
+  @@map("notes")
+}
+
+model Achievement {
+  id          String            @id
+  slug        String            @unique
+  title       Json
+  description Json
+  icon        String?
+  xpReward    Int               @default(0)
+  users       UserAchievement[]
+
+  @@map("achievements")
+}
+
+model UserAchievement {
+  id            String      @id @default(uuid()) @db.Uuid
+  userId        String      @db.Uuid
+  user          User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  achievementId String
+  achievement   Achievement @relation(fields: [achievementId], references: [id], onDelete: Cascade)
+  unlockedAt    DateTime    @default(now())
+
+  @@unique([userId, achievementId])
+  @@map("user_achievements")
+}
+
+// ---------------------------------------------------------------------------
+// AI mentor conversations
+// ---------------------------------------------------------------------------
+
+model AIConversation {
+  id        String      @id @default(uuid()) @db.Uuid
+  userId    String      @db.Uuid
+  user      User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  mode      MentorMode
+  title     String?
+  createdAt DateTime    @default(now())
+  updatedAt DateTime    @updatedAt
+  messages  AIMessage[]
+
+  @@index([userId])
+  @@map("ai_conversations")
+}
+
+model AIMessage {
+  id             String         @id @default(uuid()) @db.Uuid
+  conversationId String         @db.Uuid
+  conversation   AIConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  role           ChatRole
+  content        String
+  responseType   String?
+  payload        Json?
+  createdAt      DateTime       @default(now())
+
+  @@index([conversationId])
+  @@map("ai_messages")
+}
+
+// ---------------------------------------------------------------------------
+// Notifications & sessions
+// ---------------------------------------------------------------------------
+
+model Notification {
+  id           String           @id @default(uuid()) @db.Uuid
+  userId       String           @db.Uuid
+  user         User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type         NotificationType
+  title        Json
+  body         Json
+  scheduledFor DateTime?
+  readAt       DateTime?
+  createdAt    DateTime         @default(now())
+
+  @@index([userId])
+  @@map("notifications")
+}
+
+model RefreshToken {
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @db.Uuid
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash String    @unique
+  expiresAt DateTime
+  revokedAt DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId])
+  @@map("refresh_tokens")
+}
