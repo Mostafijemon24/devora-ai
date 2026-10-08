@@ -64,6 +64,8 @@ export function Button({
       onPress={onPress}
       disabled={disabled || loading}
       accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={{ disabled: !!(disabled || loading), busy: !!loading }}
       style={({ pressed }) => [base, { opacity: pressed && !disabled ? 0.85 : base.opacity }, style]}
     >
       {loading ? (

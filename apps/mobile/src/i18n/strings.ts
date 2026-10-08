@@ -282,6 +282,14 @@ export const strings = {
   'admin.errors': { bn: 'এরর', en: 'Errors' },
   'admin.warnings': { bn: 'ওয়ার্নিং', en: 'Warnings' },
 
+  // Global error boundary
+  'error.title': { bn: 'কিছু একটা সমস্যা হয়েছে', en: 'Something went wrong' },
+  'error.message': {
+    bn: 'অ্যাপে একটি অপ্রত্যাশিত সমস্যা হয়েছে। তোমার শেখার অগ্রগতি নিরাপদে সেভ আছে।',
+    en: 'The app hit an unexpected problem. Your learning progress is safely saved.',
+  },
+  'error.retry': { bn: 'আবার চেষ্টা করো', en: 'Try again' },
+
   // Auth
   'auth.login': { bn: 'লগইন', en: 'Log in' },
   'auth.register': { bn: 'রেজিস্টার', en: 'Sign up' },

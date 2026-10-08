@@ -8,6 +8,7 @@ export * from './progress';
 export * from './spaced-repetition';
 export * from './reminders';
 export * from './network';
+export * from './errors';
 export * from './quiz';
 export * from './exercise';
 export * from './ai';
