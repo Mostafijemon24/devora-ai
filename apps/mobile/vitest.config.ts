@@ -17,6 +17,10 @@ export default defineConfig({
         find: '@react-native-async-storage/async-storage',
         replacement: path.resolve(__dirname, 'test/mocks/async-storage.ts'),
       },
+      {
+        find: 'expo-constants',
+        replacement: path.resolve(__dirname, 'test/mocks/expo-constants.ts'),
+      },
       { find: /^@\/(.*)$/, replacement: path.resolve(__dirname, 'src/$1') },
     ],
   },
