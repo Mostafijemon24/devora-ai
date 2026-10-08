@@ -255,6 +255,33 @@ export const strings = {
     en: "Finish today's lesson and keep your streak going. Let's go!",
   },
 
+  // Admin / content management (internal)
+  'admin.title': { bn: 'অ্যাডমিন টুলস', en: 'Admin tools' },
+  'admin.open': { bn: 'কনটেন্ট টুলস খোলো', en: 'Open content tools' },
+  'admin.internal': { bn: 'ইন্টারনাল', en: 'Internal' },
+  'admin.subtitle': {
+    bn: 'কারিকুলাম কনটেন্ট যাচাই ও ইনভেন্টরি (রিড-অনলি)।',
+    en: 'Curriculum content validation & inventory (read-only).',
+  },
+  'admin.notAuthorized': {
+    bn: 'এই পেজ শুধু অ্যাডমিনদের জন্য।',
+    en: 'This page is for admins only.',
+  },
+  'admin.inventory': { bn: 'কনটেন্ট ইনভেন্টরি', en: 'Content inventory' },
+  'admin.stat.modules': { bn: 'মডিউল', en: 'Modules' },
+  'admin.stat.lessons': { bn: 'পাঠ', en: 'Lessons' },
+  'admin.stat.exercises': { bn: 'অনুশীলন', en: 'Exercises' },
+  'admin.stat.quizzes': { bn: 'কুইজ', en: 'Quizzes' },
+  'admin.stat.questions': { bn: 'প্রশ্ন', en: 'Questions' },
+  'admin.stat.projects': { bn: 'প্রজেক্ট', en: 'Projects' },
+  'admin.byLevel': { bn: 'লেভেল অনুযায়ী', en: 'By level' },
+  'admin.level': { bn: 'লেভেল', en: 'Level' },
+  'admin.validation': { bn: 'কনটেন্ট যাচাই', en: 'Content validation' },
+  'admin.revalidate': { bn: 'আবার যাচাই করো', en: 'Re-run validation' },
+  'admin.healthy': { bn: 'সব কনটেন্ট ঠিক আছে ✅', en: 'All content looks healthy ✅' },
+  'admin.errors': { bn: 'এরর', en: 'Errors' },
+  'admin.warnings': { bn: 'ওয়ার্নিং', en: 'Warnings' },
+
   // Auth
   'auth.login': { bn: 'লগইন', en: 'Log in' },
   'auth.register': { bn: 'রেজিস্টার', en: 'Sign up' },

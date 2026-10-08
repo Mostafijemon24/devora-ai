@@ -23,6 +23,18 @@ const USERS_KEY = 'devora.mock.users';
 const SESSION_KEY = 'devora.mock.session';
 const SESSION_TTL_MS = 1000 * 60 * 60 * 24 * 7; // 7 days
 
+/**
+ * ⚠️ DEV SCAFFOLDING ONLY.
+ * Local-only admin grant so the internal Admin content tools (Section 36) are
+ * reachable before the real backend assigns roles. The server will be the sole
+ * authority on roles in production; this heuristic is dropped with the mock.
+ */
+const DEV_ADMIN_EMAILS = ['admin@devora.ai'];
+
+function roleForEmail(email: string): User['role'] {
+  return DEV_ADMIN_EMAILS.includes(email.toLowerCase()) ? 'admin' : 'learner';
+}
+
 interface StoredUser {
   user: User;
   password: string;
@@ -57,6 +69,13 @@ export class MockAuthService implements AuthService {
     if (!record || record.password !== input.password) {
       throw new AuthError('invalid_credentials');
     }
+    // Keep the dev-admin grant in sync for accounts created before the heuristic.
+    const role = roleForEmail(record.user.email);
+    if (role !== record.user.role) {
+      record.user = { ...record.user, role };
+      users[input.email] = record;
+      await writeUsers(users);
+    }
     return persistSession({ user: record.user, tokens: issueTokens() });
   }
 
@@ -68,7 +87,7 @@ export class MockAuthService implements AuthService {
     const user: User = {
       id: uuidv4(),
       email: input.email,
-      role: 'learner',
+      role: roleForEmail(input.email),
       createdAt: new Date().toISOString(),
       verifiedAt: null,
     };

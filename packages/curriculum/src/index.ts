@@ -1,5 +1,13 @@
 import type { Exercise, Lesson, Module, Quiz } from '@devora/shared';
 import { LEVELS, SKILLS, TOTAL_LEVELS, type LevelMeta } from './levels';
+import { PROJECTS as PROJECTS_DATA } from './projects';
+import {
+  computeStats,
+  validateCurriculum as validateCurriculumData,
+  type ContentIssue,
+  type ContentStats,
+  type CurriculumData,
+} from './validate';
 export { PROJECTS, getProjectBySlug, getProjectById } from './projects';
 import { foundationsLessons, foundationsQuizzes } from './lessons/foundations';
 import { htmlExercises, htmlLessons, htmlQuizzes } from './lessons/html';
@@ -15,6 +23,17 @@ import {
 export { LEVELS, SKILLS, TOTAL_LEVELS };
 export type { LevelMeta };
 export { generateRoadmap } from './roadmap';
+export {
+  validateCurriculum as validateCurriculumData,
+  computeStats,
+} from './validate';
+export type {
+  ContentIssue,
+  ContentStats,
+  CurriculumData,
+  IssueSeverity,
+  LevelStat,
+} from './validate';
 
 /** Build the canonical Module list from the level roadmap. */
 export const MODULES: Module[] = LEVELS.map((level, index) => ({
@@ -87,4 +106,26 @@ export function getQuiz(id: string): Quiz | undefined {
 
 export function getModulesForSkill(skillId: string): Module[] {
   return MODULES.filter((m) => m.skillId === skillId);
+}
+
+/** Assembles the full authored curriculum for validation/stats tooling. */
+export function getCurriculumData(): CurriculumData {
+  return {
+    skills: SKILLS,
+    modules: MODULES,
+    lessons: LESSONS,
+    exercises: EXERCISES,
+    quizzes: QUIZZES,
+    projects: PROJECTS_DATA,
+  };
+}
+
+/** Validates the live authored curriculum (Section 36 content integrity). */
+export function validateCurriculum(): ContentIssue[] {
+  return validateCurriculumData(getCurriculumData());
+}
+
+/** Inventory stats for the admin content dashboard. */
+export function curriculumStats(): ContentStats {
+  return computeStats(getCurriculumData());
 }

@@ -148,6 +148,7 @@ function RootNavigator() {
         <Stack.Screen name="project/[slug]" options={{ headerShown: true }} />
         <Stack.Screen name="review" options={{ headerShown: true }} />
         <Stack.Screen name="progress" options={{ headerShown: true }} />
+        <Stack.Screen name="admin/index" options={{ headerShown: true }} />
       </Stack>
     </NavThemeProvider>
   );
