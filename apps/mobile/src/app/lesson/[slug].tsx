@@ -1,0 +1,123 @@
+import { getLessonBySlug } from '@devora/curriculum';
+import type { LocalizedText } from '@devora/shared';
+import { Stack, useLocalSearchParams } from 'expo-router';
+import { View } from 'react-native';
+import { Badge, Card, CodeBlock, EmptyState, Screen, Text } from '@/components/ui';
+import { useTranslation } from '@/i18n';
+import { useTheme } from '@/theme';
+
+function Section({ emoji, title, body }: { emoji: string; title: string; body: string }) {
+  const theme = useTheme();
+  return (
+    <View style={{ gap: theme.spacing.xs }}>
+      <Text variant="label" color="primary">
+        {emoji} {title}
+      </Text>
+      <Text style={{ lineHeight: 22 }}>{body}</Text>
+    </View>
+  );
+}
+
+export default function LessonScreen() {
+  const theme = useTheme();
+  const { t, loc, language } = useTranslation();
+  const { slug } = useLocalSearchParams<{ slug: string }>();
+  const lesson = slug ? getLessonBySlug(slug) : undefined;
+
+  if (!lesson) {
+    return (
+      <>
+        <Stack.Screen options={{ title: '' }} />
+        <Screen>
+          <EmptyState />
+        </Screen>
+      </>
+    );
+  }
+
+  const c = lesson.content;
+  const labels =
+    language === 'bn'
+      ? {
+          what: 'এটা কী?',
+          why: 'কেন দরকার?',
+          analogy: 'বাস্তব উদাহরণ',
+          syntax: 'সিনট্যাক্স',
+          basic: 'সাধারণ উদাহরণ',
+          practical: 'ব্যবহারিক উদাহরণ',
+          mistakes: 'সাধারণ ভুল',
+        }
+      : {
+          what: 'What is it?',
+          why: 'Why do we need it?',
+          analogy: 'Real-world analogy',
+          syntax: 'Syntax',
+          basic: 'Basic example',
+          practical: 'Practical example',
+          mistakes: 'Common mistakes',
+        };
+
+  return (
+    <>
+      <Stack.Screen options={{ title: loc(lesson.title) }} />
+      <Screen scroll>
+        <View style={{ flexDirection: 'row', gap: theme.spacing.sm }}>
+          <Badge label={`${t('learn.estimatedTime')}: ${lesson.estimatedMinutes} ${t('learn.minutes')}`} tone="neutral" />
+          <Badge label={lesson.difficulty} tone="primary" />
+        </View>
+
+        <Text variant="title">{loc(lesson.title)}</Text>
+
+        <Card>
+          <Section emoji="📘" title={labels.what} body={loc(c.definition)} />
+        </Card>
+        <Card>
+          <Section emoji="🎯" title={labels.why} body={loc(c.motivation)} />
+        </Card>
+        <Card>
+          <Section emoji="🧠" title={labels.analogy} body={loc(c.analogy)} />
+        </Card>
+
+        {c.syntax ? (
+          <View style={{ gap: theme.spacing.xs }}>
+            <Text variant="label" color="primary">
+              ⌨️ {labels.syntax}
+            </Text>
+            <CodeBlock code={c.syntax} />
+          </View>
+        ) : null}
+
+        {c.basicExample ? (
+          <View style={{ gap: theme.spacing.xs }}>
+            <Text variant="label" color="primary">
+              ✨ {labels.basic}
+            </Text>
+            <CodeBlock code={c.basicExample} language="javascript" />
+          </View>
+        ) : null}
+
+        {c.practicalExample ? (
+          <View style={{ gap: theme.spacing.xs }}>
+            <Text variant="label" color="primary">
+              🛠️ {labels.practical}
+            </Text>
+            <CodeBlock code={c.practicalExample} language="javascript" />
+          </View>
+        ) : null}
+
+        {c.commonMistakes.length > 0 ? (
+          <Card>
+            <Text variant="label" color="danger">
+              ⚠️ {labels.mistakes}
+            </Text>
+            {c.commonMistakes.map((m: LocalizedText, i: number) => (
+              <Text key={i} style={{ lineHeight: 22 }}>
+                • {loc(m)}
+              </Text>
+            ))}
+          </Card>
+        ) : null}
+      </Screen>
+    </>
+  );
+}

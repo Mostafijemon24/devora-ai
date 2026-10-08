@@ -1,0 +1,28 @@
+{
+  "name": "devora-ai",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Devora AI — Bilingual (বাংলা ↔ English) AI-powered Full-Stack Developer Mentor mobile learning platform",
+  "packageManager": "pnpm@11.21.0",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "mobile": "pnpm --filter @devora/mobile start",
+    "android": "pnpm --filter @devora/mobile android",
+    "ios": "pnpm --filter @devora/mobile ios",
+    "typecheck": "turbo run typecheck",
+    "lint": "turbo run lint",
+    "test": "turbo run test",
+    "build": "turbo run build",
+    "format": "prettier --write \"**/*.{ts,tsx,js,jsx,json,md}\""
+  },
+  "devDependencies": {
+    "@typescript-eslint/eslint-plugin": "^8.18.0",
+    "@typescript-eslint/parser": "^8.18.0",
+    "eslint": "^8.57.1",
+    "prettier": "^3.4.2",
+    "turbo": "^2.3.3",
+    "typescript": "^5.7.2"
+  }
+}
