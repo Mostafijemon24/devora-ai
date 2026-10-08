@@ -9,6 +9,7 @@ import {
 
 export { LEVELS, SKILLS, TOTAL_LEVELS };
 export type { LevelMeta };
+export { generateRoadmap } from './roadmap';
 
 /** Build the canonical Module list from the level roadmap. */
 export const MODULES: Module[] = LEVELS.map((level, index) => ({

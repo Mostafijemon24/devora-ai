@@ -4,7 +4,7 @@ import { Button, Card, LanguageToggle, Screen, Text } from '@/components/ui';
 import { useTranslation } from '@/i18n';
 import { useTheme } from '@/theme';
 
-export default function OnboardingScreen() {
+export default function OnboardingWelcomeScreen() {
   const theme = useTheme();
   const { t } = useTranslation();
 
@@ -18,9 +18,15 @@ export default function OnboardingScreen() {
           {t('onboarding.welcome')}
         </Text>
         <Card>
-          <Text color="textSecondary">{t('onboarding.comingSoon')}</Text>
+          <Text color="textSecondary" style={{ lineHeight: 22 }}>
+            {t('onboarding.intro')}
+          </Text>
         </Card>
-        <Button label={t('onboarding.start')} fullWidth onPress={() => router.replace('/')} />
+        <Button
+          label={t('onboarding.start')}
+          fullWidth
+          onPress={() => router.push('/(onboarding)/assessment')}
+        />
       </View>
     </Screen>
   );

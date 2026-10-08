@@ -133,10 +133,24 @@ export const strings = {
   // Onboarding
   'onboarding.welcome': { bn: 'Devora AI-তে স্বাগতম', en: 'Welcome to Devora AI' },
   'onboarding.start': { bn: 'শুরু করো', en: 'Get started' },
-  'onboarding.comingSoon': {
-    bn: 'স্কিল অ্যাসেসমেন্ট Phase 3-এ যুক্ত হবে।',
-    en: 'Skill assessment arrives in Phase 3.',
+  'onboarding.intro': {
+    bn: 'শুরুতে ১২টি ছোট প্রশ্ন — এর ভিত্তিতে তোমার জন্য ব্যক্তিগত রোডম্যাপ তৈরি হবে।',
+    en: '12 quick questions first — then we build a personalized roadmap just for you.',
   },
+  'onboarding.next': { bn: 'পরবর্তী', en: 'Next' },
+  'onboarding.back': { bn: 'পেছনে', en: 'Back' },
+  'onboarding.finish': { bn: 'রোডম্যাপ তৈরি করো', en: 'Build my roadmap' },
+  'onboarding.step': { bn: 'ধাপ', en: 'Step' },
+  'onboarding.of': { bn: 'এর', en: 'of' },
+  'onboarding.planTitle': { bn: 'তোমার ব্যক্তিগত রোডম্যাপ', en: 'Your personalized roadmap' },
+  'onboarding.planSubtitle': {
+    bn: 'তোমার উত্তরের ভিত্তিতে আমরা এখান থেকে শুরু করার পরামর্শ দিচ্ছি।',
+    en: 'Based on your answers, here is where we recommend you start.',
+  },
+  'onboarding.startHere': { bn: 'এখান থেকে শুরু', en: 'Start here' },
+  'onboarding.review': { bn: 'রিভিউ (ঐচ্ছিক)', en: 'Review (optional)' },
+  'onboarding.levelsToLearn': { bn: 'যে লেভেলগুলো শিখবে', en: 'Levels to learn' },
+  'onboarding.startLearning': { bn: 'শেখা শুরু করো', en: 'Start learning' },
 } as const;
 
 export type StringKey = keyof typeof strings;
