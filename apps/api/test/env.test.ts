@@ -23,4 +23,37 @@ describe('loadEnv', () => {
     const env = loadEnv({ PORT: '8080' } as unknown as NodeJS.ProcessEnv);
     expect(env.PORT).toBe(8080);
   });
+
+  it('defaults to the in-memory driver', () => {
+    expect(loadEnv({} as NodeJS.ProcessEnv).DB_DRIVER).toBe('memory');
+  });
+
+  it('requires DATABASE_URL when the postgres driver is selected', () => {
+    expect(() => loadEnv({ DB_DRIVER: 'postgres' } as NodeJS.ProcessEnv)).toThrow(/DATABASE_URL/);
+  });
+
+  it('accepts the postgres driver when DATABASE_URL is present', () => {
+    const env = loadEnv({
+      DB_DRIVER: 'postgres',
+      DATABASE_URL: 'postgresql://u:p@localhost:5432/devora',
+    } as NodeJS.ProcessEnv);
+    expect(env.DB_DRIVER).toBe('postgres');
+  });
+
+  it('refuses to run in-memory in production (no silent fallback)', () => {
+    expect(() =>
+      loadEnv({ NODE_ENV: 'production', JWT_SECRET: 'a-very-long-secret-value' } as NodeJS.ProcessEnv),
+    ).toThrow(/DB_DRIVER="postgres"/);
+  });
+
+  it('allows production with a configured postgres database', () => {
+    const env = loadEnv({
+      NODE_ENV: 'production',
+      JWT_SECRET: 'a-very-long-secret-value',
+      DB_DRIVER: 'postgres',
+      DATABASE_URL: 'postgresql://u:p@localhost:5432/devora',
+    } as NodeJS.ProcessEnv);
+    expect(env.NODE_ENV).toBe('production');
+    expect(env.DB_DRIVER).toBe('postgres');
+  });
 });

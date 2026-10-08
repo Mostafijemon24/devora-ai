@@ -16,14 +16,32 @@ const EnvSchema = z.object({
   AI_API_KEY: z.string().optional(),
   AI_BASE_URL: z.string().url().optional(),
   AI_MODEL: z.string().default('gpt-4o-mini'),
+  /**
+   * Persistence driver. 'memory' is the in-process store (dev/test/offline);
+   * 'postgres' uses Prisma + PostgreSQL and requires DATABASE_URL.
+   */
+  DB_DRIVER: z.enum(['memory', 'postgres']).default('memory'),
+  DATABASE_URL: z.string().optional(),
 });
 
 export type Env = z.infer<typeof EnvSchema>;
 
 export function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
   const env = EnvSchema.parse(source);
+
   if (env.AI_PROVIDER !== 'mock' && !env.AI_API_KEY) {
     throw new Error(`AI_API_KEY is required when AI_PROVIDER="${env.AI_PROVIDER}"`);
   }
+
+  // A configured Postgres driver must have a connection string — never fall back.
+  if (env.DB_DRIVER === 'postgres' && !env.DATABASE_URL) {
+    throw new Error('DATABASE_URL is required when DB_DRIVER="postgres"');
+  }
+
+  // Production must use a real database; refuse to silently run in-memory.
+  if (env.NODE_ENV === 'production' && env.DB_DRIVER !== 'postgres') {
+    throw new Error('Production requires DB_DRIVER="postgres" (refusing in-memory persistence)');
+  }
+
   return env;
 }
