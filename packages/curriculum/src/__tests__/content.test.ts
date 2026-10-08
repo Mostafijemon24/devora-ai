@@ -60,6 +60,17 @@ describe('curriculum content integrity', () => {
     expect(EXERCISES.some((e) => e.lessonId.startsWith('async.'))).toBe(true);
   });
 
+  it('Level 8 (REST API) is authored with lessons, exercises and quizzes', () => {
+    const restLessons = getLessonsForModule('rest-api');
+    expect(restLessons.length).toBeGreaterThanOrEqual(6);
+    for (const lesson of restLessons) {
+      expect(lesson.quizId).toBeTruthy();
+      expect(lesson.content.motivation.bn.length).toBeGreaterThan(0);
+      expect(lesson.content.analogy.en.length).toBeGreaterThan(0);
+    }
+    expect(EXERCISES.some((e) => e.lessonId.startsWith('rest.'))).toBe(true);
+  });
+
   it('every referenced exerciseId and quizId exists', () => {
     for (const lesson of LESSONS) {
       for (const exId of lesson.exerciseIds) {
