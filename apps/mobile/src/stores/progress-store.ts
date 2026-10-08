@@ -38,6 +38,7 @@ interface PersistedProgress {
   streak: StreakState;
   quizzes: Record<string, QuizRecord>;
   mistakes: MistakeRecord[];
+  exercises: Record<string, { completedAt: string }>;
 }
 
 export interface RecordQuizInput {
@@ -53,6 +54,8 @@ interface ProgressState extends PersistedProgress {
   completeLesson: (userId: string, lessonId: string) => Promise<boolean>;
   /** Records a quiz attempt. Awards XP only the first time it is passed. Returns XP earned. */
   recordQuiz: (userId: string, input: RecordQuizInput) => Promise<number>;
+  /** Marks an exercise solved (idempotent — no double XP). Returns true if newly solved. */
+  completeExercise: (userId: string, exerciseId: string) => Promise<boolean>;
   reset: () => void;
 }
 
@@ -64,6 +67,7 @@ const EMPTY: PersistedProgress = {
   streak: EMPTY_STREAK,
   quizzes: {},
   mistakes: [],
+  exercises: {},
 };
 
 export const useProgressStore = create<ProgressState>((set, get) => ({
@@ -85,6 +89,7 @@ export const useProgressStore = create<ProgressState>((set, get) => ({
         streak: parsed.streak ?? EMPTY_STREAK,
         quizzes: parsed.quizzes ?? {},
         mistakes: parsed.mistakes ?? [],
+        exercises: parsed.exercises ?? {},
         status: 'ready',
       });
     } catch {
@@ -106,6 +111,7 @@ export const useProgressStore = create<ProgressState>((set, get) => ({
       streak: nextStreak(state.streak, isoDate()),
       quizzes: state.quizzes,
       mistakes: state.mistakes,
+      exercises: state.exercises,
     };
 
     set(next);
@@ -148,11 +154,34 @@ export const useProgressStore = create<ProgressState>((set, get) => ({
       streak: nextStreak(state.streak, isoDate()),
       quizzes,
       mistakes,
+      exercises: state.exercises,
     };
 
     set(next);
     await persist(userId, next);
     return xpAwarded;
+  },
+
+  completeExercise: async (userId, exerciseId) => {
+    const state = get();
+    if (state.exercises[exerciseId]) return false; // already solved
+
+    const exercises = {
+      ...state.exercises,
+      [exerciseId]: { completedAt: new Date().toISOString() },
+    };
+    const next: PersistedProgress = {
+      lessons: state.lessons,
+      xp: state.xp + XP_REWARDS.exercise_completed,
+      streak: nextStreak(state.streak, isoDate()),
+      quizzes: state.quizzes,
+      mistakes: state.mistakes,
+      exercises,
+    };
+
+    set(next);
+    await persist(userId, next);
+    return true;
   },
 
   reset: () => set({ ...EMPTY, status: 'idle' }),

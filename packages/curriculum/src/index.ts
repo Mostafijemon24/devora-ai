@@ -68,6 +68,14 @@ export function getLessonBySlug(slug: string): Lesson | undefined {
   return LESSONS.find((l) => l.slug === slug);
 }
 
+export function getLessonById(id: string): Lesson | undefined {
+  return LESSONS.find((l) => l.id === id);
+}
+
+export function getExercisesByType(type: Exercise['type']): Exercise[] {
+  return EXERCISES.filter((e) => e.type === type);
+}
+
 export function getExercise(id: string): Exercise | undefined {
   return EXERCISES.find((e) => e.id === id);
 }

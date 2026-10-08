@@ -1,4 +1,4 @@
-import { getLessonBySlug } from '@devora/curriculum';
+import { getExercise, getLessonBySlug } from '@devora/curriculum';
 import type { LocalizedText } from '@devora/shared';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { View } from 'react-native';
@@ -30,6 +30,11 @@ export default function LessonScreen() {
   const completedMap = useProgressStore((s) => s.lessons);
   const completeLesson = useProgressStore((s) => s.completeLesson);
   const quizzes = useProgressStore((s) => s.quizzes);
+  const solvedExercises = useProgressStore((s) => s.exercises);
+
+  const lessonExercises = (lesson?.exerciseIds ?? [])
+    .map((exId) => getExercise(exId))
+    .filter((e): e is NonNullable<typeof e> => Boolean(e));
 
   const isCompleted = lesson ? Boolean(completedMap[lesson.id]) : false;
   const next = lesson ? nextLessonInModule(lesson) : undefined;
@@ -146,6 +151,27 @@ export default function LessonScreen() {
               </Text>
             ))}
           </Card>
+        ) : null}
+
+        {lessonExercises.length > 0 ? (
+          <View style={{ gap: theme.spacing.xs, marginTop: theme.spacing.sm }}>
+            <Text variant="label" color="primary">
+              🏋️ {t('practice.title')}
+            </Text>
+            {lessonExercises.map((ex) => (
+              <Card
+                key={ex.id}
+                onPress={() => router.push({ pathname: '/exercise/[id]', params: { id: ex.id } })}
+              >
+                <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <Text weight="semibold" style={{ flex: 1 }}>
+                    {loc(ex.prompt)}
+                  </Text>
+                  {solvedExercises[ex.id] ? <Badge label={t('exercise.solved')} tone="success" /> : null}
+                </View>
+              </Card>
+            ))}
+          </View>
         ) : null}
 
         <Card elevated style={{ marginTop: theme.spacing.md }}>
