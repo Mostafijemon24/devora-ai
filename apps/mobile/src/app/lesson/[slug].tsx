@@ -1,9 +1,12 @@
 import { getLessonBySlug } from '@devora/curriculum';
 import type { LocalizedText } from '@devora/shared';
-import { Stack, useLocalSearchParams } from 'expo-router';
+import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { View } from 'react-native';
-import { Badge, Card, CodeBlock, EmptyState, Screen, Text } from '@/components/ui';
+import { Badge, Button, Card, CodeBlock, EmptyState, Screen, Text } from '@/components/ui';
+import { nextLessonInModule } from '@/lib/progress';
 import { useTranslation } from '@/i18n';
+import { useAuthStore } from '@/stores/auth-store';
+import { useProgressStore } from '@/stores/progress-store';
 import { useTheme } from '@/theme';
 
 function Section({ emoji, title, body }: { emoji: string; title: string; body: string }) {
@@ -23,6 +26,30 @@ export default function LessonScreen() {
   const { t, loc, language } = useTranslation();
   const { slug } = useLocalSearchParams<{ slug: string }>();
   const lesson = slug ? getLessonBySlug(slug) : undefined;
+  const userId = useAuthStore((s) => s.session?.user.id);
+  const completedMap = useProgressStore((s) => s.lessons);
+  const completeLesson = useProgressStore((s) => s.completeLesson);
+
+  const isCompleted = lesson ? Boolean(completedMap[lesson.id]) : false;
+  const next = lesson ? nextLessonInModule(lesson) : undefined;
+
+  const onComplete = async () => {
+    if (!lesson || !userId) return;
+    await completeLesson(userId, lesson.id);
+    if (next) {
+      router.replace({ pathname: '/lesson/[slug]', params: { slug: next.slug } });
+    } else {
+      router.back();
+    }
+  };
+
+  const goNext = () => {
+    if (next) {
+      router.replace({ pathname: '/lesson/[slug]', params: { slug: next.slug } });
+    } else {
+      router.back();
+    }
+  };
 
   if (!lesson) {
     return (
@@ -117,6 +144,23 @@ export default function LessonScreen() {
             ))}
           </Card>
         ) : null}
+
+        <Card elevated style={{ marginTop: theme.spacing.md }}>
+          {isCompleted ? (
+            <>
+              <Text color="success" weight="semibold">
+                {t('lesson.completedBadge')}
+              </Text>
+              <Button
+                label={next ? t('lesson.next') : t('lesson.finishModule')}
+                fullWidth
+                onPress={goNext}
+              />
+            </>
+          ) : (
+            <Button label={t('lesson.markComplete')} fullWidth onPress={onComplete} />
+          )}
+        </Card>
       </Screen>
     </>
   );
