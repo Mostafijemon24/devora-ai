@@ -213,6 +213,15 @@ export const strings = {
   'mentor.askAboutLesson': { bn: 'এই পাঠ নিয়ে মেন্টরকে জিজ্ঞেস করো', en: 'Ask mentor about this lesson' },
   'mentor.reviewMyCode': { bn: 'আমার কোড রিভিউ করাও', en: 'Have mentor review my code' },
 
+  // Offline / connectivity
+  'offline.banner': { bn: 'তুমি অফলাইন — শেখা চালিয়ে যাও, সব লোকালি সেভ থাকছে', en: "You're offline — keep learning, everything is saved locally" },
+  'offline.title': { bn: 'অফলাইন অ্যাক্সেস', en: 'Offline access' },
+  'offline.contentReady': { bn: 'সব পাঠ ও অনুশীলন অফলাইনে পাওয়া যায়', en: 'All lessons and exercises are available offline' },
+  'offline.status': { bn: 'সংযোগের অবস্থা', en: 'Connection status' },
+  'offline.online': { bn: 'অনলাইন', en: 'Online' },
+  'offline.offlineLabel': { bn: 'অফলাইন', en: 'Offline' },
+  'offline.mentorNote': { bn: 'অন-ডিভাইস মেন্টর — অফলাইনেও কাজ করে', en: 'On-device mentor — works offline too' },
+
   // Common states (Section 33)
   'state.loading': { bn: 'লোড হচ্ছে…', en: 'Loading…' },
   'state.empty': { bn: 'এখানে এখনো কিছু নেই', en: 'Nothing here yet' },

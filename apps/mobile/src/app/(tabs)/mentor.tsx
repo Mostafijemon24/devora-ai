@@ -16,6 +16,7 @@ import { skillMastery } from '@/lib/progress';
 import { useTranslation, type StringKey } from '@/i18n';
 import { useAuthStore } from '@/stores/auth-store';
 import { useMentorStore } from '@/stores/mentor-store';
+import { useNetworkStore } from '@/stores/network-store';
 import { useProgressStore } from '@/stores/progress-store';
 import { useTheme } from '@/theme';
 
@@ -45,6 +46,7 @@ export default function MentorScreen() {
   const lessons = useProgressStore((s) => s.lessons);
   const mistakes = useProgressStore((s) => s.mistakes);
   const xp = useProgressStore((s) => s.xp);
+  const online = useNetworkStore((s) => s.online);
 
   const [text, setText] = useState('');
   const scrollRef = useRef<ScrollView>(null);
@@ -157,7 +159,10 @@ export default function MentorScreen() {
                 {t('mentor.context.project')}: {loc(currentProject.title)}
               </Text>
             ) : null}
-            <Badge label={MODE_MODEL_TIER[mode]} tone="neutral" />
+            <View style={{ flexDirection: 'row', gap: theme.spacing.xs, alignItems: 'center' }}>
+              <Badge label={MODE_MODEL_TIER[mode]} tone="neutral" />
+              {!online ? <Badge label={t('offline.mentorNote')} tone="warning" /> : null}
+            </View>
           </Card>
 
           {items.length === 0 ? (

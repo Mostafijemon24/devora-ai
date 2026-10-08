@@ -4,6 +4,7 @@ import { Pressable, View } from 'react-native';
 import { Button, Card, Screen, Text } from '@/components/ui';
 import { useTranslation } from '@/i18n';
 import { useAuthStore } from '@/stores/auth-store';
+import { useNetworkStore } from '@/stores/network-store';
 import { useSettingsStore, type ThemeMode } from '@/stores/settings-store';
 import { useTheme } from '@/theme';
 
@@ -45,6 +46,8 @@ export default function SettingsScreen() {
   const setThemeMode = useSettingsStore((s) => s.setThemeMode);
   const session = useAuthStore((s) => s.session);
   const logout = useAuthStore((s) => s.logout);
+  const online = useNetworkStore((s) => s.online);
+  const theme = useTheme();
 
   const onLogout = async () => {
     router.back();
@@ -103,6 +106,26 @@ export default function SettingsScreen() {
                 onPress={() => setThemeMode(tm.mode)}
               />
             ))}
+          </Card>
+        </View>
+
+        <View style={{ gap: 8 }}>
+          <Text variant="label" color="textSecondary">
+            {t('offline.title')}
+          </Text>
+          <Card>
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+              <Text>{t('offline.status')}</Text>
+              <Text
+                weight="semibold"
+                style={{ color: online ? theme.colors.success : theme.colors.warning }}
+              >
+                {online ? t('offline.online') : t('offline.offlineLabel')}
+              </Text>
+            </View>
+            <Text variant="caption" color="textMuted">
+              {t('offline.contentReady')}
+            </Text>
           </Card>
         </View>
       </Screen>

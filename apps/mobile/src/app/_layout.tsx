@@ -15,8 +15,10 @@ import { useEffect } from 'react';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
+import { OfflineBanner } from '@/components/offline-banner';
 import { queryClient } from '@/lib/query-client';
 import { useAuthStore } from '@/stores/auth-store';
+import { useNetworkStore } from '@/stores/network-store';
 import { useMentorStore } from '@/stores/mentor-store';
 import { useOnboardingStore } from '@/stores/onboarding-store';
 import { useProgressStore } from '@/stores/progress-store';
@@ -55,10 +57,15 @@ function RootNavigator() {
   const resetMentor = useMentorStore((s) => s.reset);
   const segments = useSegments();
 
+  const initializeNetwork = useNetworkStore((s) => s.initialize);
+
   // Restore any persisted session once on startup.
   useEffect(() => {
     initializeAuth();
   }, [initializeAuth]);
+
+  // Subscribe to device connectivity for the lifetime of the app.
+  useEffect(() => initializeNetwork(), [initializeNetwork]);
 
   // Load (or reset) per-user state whenever the auth state changes.
   useEffect(() => {
@@ -118,6 +125,7 @@ function RootNavigator() {
   return (
     <NavThemeProvider value={navTheme(theme.scheme, theme.colors)}>
       <StatusBar style={theme.scheme === 'dark' ? 'light' : 'dark'} />
+      <OfflineBanner />
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: theme.colors.background } }}>
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="(auth)" />
