@@ -1,4 +1,10 @@
-# Devora AI — Staging Deployment Runbook
+# Devora AI — Staging Deployment Runbook (Hostinger VPS — RETIRED as primary)
+
+> **Note:** The primary staging/deploy target is now **Vercel + Neon PostgreSQL
+> + Upstash Redis** — see [`deploy/vercel/README.md`](../vercel/README.md). These
+> Hostinger VPS artifacts are kept for reference and the self-hosted fallback;
+> they are NOT the recommended path. Do not modify any live Hostinger/Avonix
+> resource.
 
 Deploy an **isolated** staging environment (API + PostgreSQL) that runs the AI
 provider in **mock mode**. It is designed to coexist with other services on a
