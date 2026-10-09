@@ -56,6 +56,7 @@ import {
   fullstackArchitectureLessons,
   fullstackArchitectureQuizzes,
 } from './lessons/fullstack-architecture';
+import { testingExercises, testingLessons, testingQuizzes } from './lessons/testing';
 
 export { LEVELS, SKILLS, TOTAL_LEVELS };
 export type { LevelMeta };
@@ -87,7 +88,7 @@ export const MODULES: Module[] = LEVELS.map((level, index) => ({
   prerequisites: index === 0 ? [] : [LEVELS[index - 1]!.slug],
 }));
 
-/** All authored lessons currently seeded (Levels 0–22). */
+/** All authored lessons currently seeded (Levels 0–23). */
 export const LESSONS: Lesson[] = [
   ...foundationsLessons,
   ...htmlLessons,
@@ -112,6 +113,7 @@ export const LESSONS: Lesson[] = [
   ...backendLessons,
   ...databaseLessons,
   ...fullstackArchitectureLessons,
+  ...testingLessons,
 ];
 
 export const EXERCISES: Exercise[] = [
@@ -136,6 +138,7 @@ export const EXERCISES: Exercise[] = [
   ...backendExercises,
   ...databaseExercises,
   ...fullstackArchitectureExercises,
+  ...testingExercises,
 ];
 
 export const QUIZZES: Quiz[] = [
@@ -162,6 +165,7 @@ export const QUIZZES: Quiz[] = [
   ...backendQuizzes,
   ...databaseQuizzes,
   ...fullstackArchitectureQuizzes,
+  ...testingQuizzes,
 ];
 
 export function getModuleBySlug(slug: string): Module | undefined {
