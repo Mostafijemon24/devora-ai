@@ -65,6 +65,7 @@ describe('curriculum content integrity', () => {
     'mobile-development',
     'mobile-navigation',
     'native-features',
+    'mobile-storage',
   ];
 
   it.each(AUTHORED_LEVELS)('authored level "%s" meets the quality bar', (slug) => {
