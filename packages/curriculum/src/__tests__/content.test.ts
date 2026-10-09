@@ -59,6 +59,7 @@ describe('curriculum content integrity', () => {
     'database',
     'fullstack-architecture',
     'testing',
+    'performance',
   ];
 
   it.each(AUTHORED_LEVELS)('authored level "%s" meets the quality bar', (slug) => {
