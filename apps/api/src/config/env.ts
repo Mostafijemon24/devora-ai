@@ -95,6 +95,18 @@ const EnvSchema = z.object({
     .enum(['true', 'false'])
     .default('false')
     .transform((v) => v === 'true'),
+  /**
+   * Name of a PROVIDER-CONTROLLED header that carries the true client IP, used
+   * to key the per-IP auth limiter. This must be a header the platform sets and
+   * that a client cannot forge — e.g. "x-vercel-forwarded-for" on Vercel. Leave
+   * UNSET to use the raw socket / Express req.ip. The guard NEVER reads an
+   * arbitrary client-supplied X-Forwarded-For; only this explicitly named
+   * trusted header (lower-cased) is consulted.
+   */
+  TRUSTED_CLIENT_IP_HEADER: z
+    .string()
+    .optional()
+    .transform((v) => (v ? v.toLowerCase() : undefined)),
 });
 
 export type Env = z.infer<typeof EnvSchema>;

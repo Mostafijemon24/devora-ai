@@ -115,6 +115,11 @@ describe('loadEnv', () => {
     expect(env.UPSTASH_REDIS_REST_URL).toBe('https://db.upstash.io');
   });
 
+  it('lower-cases a configured trusted client-IP header', () => {
+    const env = loadEnv({ TRUSTED_CLIENT_IP_HEADER: 'X-Vercel-Forwarded-For' } as NodeJS.ProcessEnv);
+    expect(env.TRUSTED_CLIENT_IP_HEADER).toBe('x-vercel-forwarded-for');
+  });
+
   it('coerces mentor rate-limit numeric settings from strings', () => {
     const env = loadEnv({
       MENTOR_RATE_LIMIT_MAX: '5',

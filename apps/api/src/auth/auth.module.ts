@@ -3,7 +3,7 @@ import { createRateLimiter } from '../common/rate-limit.factory';
 import type { Env } from '../config/env';
 import { PrismaService } from '../prisma/prisma.service';
 import { PrismaUsersRepository } from '../prisma/prisma-users.repository';
-import { AUTH_RATE_LIMIT_STORE } from './auth-rate-limit.guard';
+import { AUTH_RATE_LIMIT_STORE, TRUSTED_CLIENT_IP_HEADER } from './auth-rate-limit.guard';
 import { AuthController } from './auth.controller';
 import { AuthService } from './auth.service';
 import { TokenService } from './token.service';
@@ -62,6 +62,9 @@ export class AuthModule {
               prefix: 'auth',
             }),
         },
+        // The trusted, provider-set client-IP header (e.g. x-vercel-forwarded-for),
+        // or undefined to use the raw socket / req.ip. Never an arbitrary header.
+        { provide: TRUSTED_CLIENT_IP_HEADER, useValue: env.TRUSTED_CLIENT_IP_HEADER },
       ],
       exports: [AuthService],
     };
