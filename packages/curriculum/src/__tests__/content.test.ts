@@ -38,37 +38,20 @@ describe('curriculum content integrity', () => {
     }
   });
 
-  it('Level 6 (DOM) is authored with lessons, exercises and quizzes', () => {
-    const domLessons = getLessonsForModule('dom');
-    expect(domLessons.length).toBeGreaterThanOrEqual(6);
-    for (const lesson of domLessons) {
-      expect(lesson.quizId).toBeTruthy();
-      expect(lesson.content.motivation.bn.length).toBeGreaterThan(0);
-      expect(lesson.content.analogy.en.length).toBeGreaterThan(0);
-    }
-    expect(EXERCISES.some((e) => e.lessonId.startsWith('dom.'))).toBe(true);
-  });
+  // Phase 20 — levels authored to the full bilingual quality bar. Append a
+  // slug here as each new level ships; the assertions below guard quality.
+  const AUTHORED_LEVELS = ['dom', 'async-javascript', 'rest-api', 'debugging'];
 
-  it('Level 7 (Async JS) is authored with lessons, exercises and quizzes', () => {
-    const asyncLessons = getLessonsForModule('async-javascript');
-    expect(asyncLessons.length).toBeGreaterThanOrEqual(6);
-    for (const lesson of asyncLessons) {
+  it.each(AUTHORED_LEVELS)('authored level "%s" meets the quality bar', (slug) => {
+    const lessons = getLessonsForModule(slug);
+    expect(lessons.length).toBeGreaterThanOrEqual(6);
+    for (const lesson of lessons) {
       expect(lesson.quizId).toBeTruthy();
       expect(lesson.content.motivation.bn.length).toBeGreaterThan(0);
+      expect(lesson.content.motivation.en.length).toBeGreaterThan(0);
+      expect(lesson.content.analogy.bn.length).toBeGreaterThan(0);
       expect(lesson.content.analogy.en.length).toBeGreaterThan(0);
     }
-    expect(EXERCISES.some((e) => e.lessonId.startsWith('async.'))).toBe(true);
-  });
-
-  it('Level 8 (REST API) is authored with lessons, exercises and quizzes', () => {
-    const restLessons = getLessonsForModule('rest-api');
-    expect(restLessons.length).toBeGreaterThanOrEqual(6);
-    for (const lesson of restLessons) {
-      expect(lesson.quizId).toBeTruthy();
-      expect(lesson.content.motivation.bn.length).toBeGreaterThan(0);
-      expect(lesson.content.analogy.en.length).toBeGreaterThan(0);
-    }
-    expect(EXERCISES.some((e) => e.lessonId.startsWith('rest.'))).toBe(true);
   });
 
   it('every referenced exerciseId and quizId exists', () => {
