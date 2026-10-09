@@ -41,7 +41,16 @@ export class OpenAiProvider implements AiProvider {
 
     const data = (await res.json()) as { choices?: { message?: { content?: string } }[] };
     const content = data.choices?.[0]?.message?.content ?? '{}';
-    const parsed = MentorResponseSchema.safeParse(JSON.parse(content));
+    // The model may return non-JSON despite instructions; parse defensively so
+    // unparseable output falls back to a safe plain response instead of
+    // throwing an uncaught error.
+    let candidate: unknown;
+    try {
+      candidate = JSON.parse(content);
+    } catch {
+      return { type: 'plain', language: request.context.language, content };
+    }
+    const parsed = MentorResponseSchema.safeParse(candidate);
     if (!parsed.success) {
       // Fall back to a safe plain response rather than leaking malformed output.
       return { type: 'plain', language: request.context.language, content };
