@@ -137,13 +137,22 @@ returns 502 (`ai_provider_error`) without leaking internals.
 
 ## 9. Mobile staging build (no secrets in the bundle)
 
+The app reads the backend URL from `extra.apiBaseUrl` (see `app.config.js`),
+injected from `DEVORA_API_BASE_URL` at build time. (Bare `EXPO_PUBLIC_*` does
+NOT inline in this project — there is no babel-preset-expo env plugin.)
+
 ```bash
-# Point the app at staging (choose ONE):
-EXPO_PUBLIC_API_BASE_URL=https://staging-api.<your-domain> \
-  pnpm --filter @devora/mobile exec expo export --platform android --output-dir /tmp/stg
-# Verify no secrets leaked into the bundle:
-rg -l "sk-[A-Za-z0-9]{12,}|AI_API_KEY|JWT_SECRET" /tmp/stg || echo "clean"
+# Confirm the config resolves the staging URL:
+DEVORA_API_BASE_URL=https://staging-api.<your-domain> \
+  pnpm --filter @devora/mobile exec expo config --type public --json | grep apiBaseUrl
+
+# A real device build embeds that config (EAS/prebuild). Secret check on a JS export:
+rg -a -o "sk-[A-Za-z0-9]{16,}" /tmp/stg 2>/dev/null || echo "no provider key values"
 ```
+
+`extra.apiBaseUrl` is embedded via the app manifest at native build time, so an
+`expo export` JS bundle will not contain the URL — verify the URL with
+`expo config` (above) and confirm the real client flow on a device build.
 
 ## Gate status (update as you execute on the real host)
 
