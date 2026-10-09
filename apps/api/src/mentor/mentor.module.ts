@@ -1,10 +1,13 @@
 import { Module } from '@nestjs/common';
+import { BearerAuthGuard } from '../auth/bearer-auth.guard';
+import { TokenService } from '../auth/token.service';
 import type { Env } from '../config/env';
 import type { AiProvider } from './ai-provider';
 import { MentorController } from './mentor.controller';
 import { MentorProxyService } from './mentor-proxy.service';
 import { MockAiProvider } from './mock-ai-provider';
 import { OpenAiProvider } from './openai-provider';
+import { MentorRateLimitGuard, RateLimitStore } from './rate-limit.guard';
 
 export const AI_PROVIDER = Symbol('AiProvider');
 
@@ -28,6 +31,24 @@ export class MentorModule {
           provide: MentorProxyService,
           inject: [AI_PROVIDER],
           useFactory: (provider: AiProvider) => new MentorProxyService(provider),
+        },
+        // Auth + rate-limit guards for the mentor endpoint. TokenService is a
+        // stateless re-use of the existing HMAC signer (same JWT_SECRET).
+        { provide: TokenService, useFactory: () => new TokenService(env.JWT_SECRET) },
+        {
+          provide: BearerAuthGuard,
+          inject: [TokenService],
+          useFactory: (tokens: TokenService) => new BearerAuthGuard(tokens),
+        },
+        {
+          provide: MentorRateLimitGuard,
+          useFactory: () =>
+            new MentorRateLimitGuard(
+              new RateLimitStore({
+                windowMs: env.MENTOR_RATE_LIMIT_WINDOW_MS,
+                max: env.MENTOR_RATE_LIMIT_MAX,
+              }),
+            ),
         },
       ],
       exports: [MentorProxyService],

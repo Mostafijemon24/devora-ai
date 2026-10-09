@@ -22,6 +22,13 @@ const EnvSchema = z.object({
    */
   DB_DRIVER: z.enum(['memory', 'postgres']).default('memory'),
   DATABASE_URL: z.string().optional(),
+  /**
+   * Per-user rate limit for the authenticated AI mentor endpoint (abuse/cost
+   * control). Conservative defaults: 20 requests per 60s window, per user.
+   * NOTE: the limiter is in-process (per replica) — see rate-limit.guard.ts.
+   */
+  MENTOR_RATE_LIMIT_MAX: z.coerce.number().int().positive().default(20),
+  MENTOR_RATE_LIMIT_WINDOW_MS: z.coerce.number().int().positive().default(60_000),
 });
 
 export type Env = z.infer<typeof EnvSchema>;
