@@ -1,0 +1,20 @@
+# Keep the API image small and secret-free.
+**/node_modules
+.git
+.github
+.turbo
+**/.turbo
+
+# The mobile app is not part of the API image.
+apps/mobile
+
+# Never copy real secrets or local build output into the image.
+**/.env
+**/.env.*
+!**/.env.example
+!**/.env.staging.example
+**/dist
+**/build
+**/.expo
+/tmp
+*.log
