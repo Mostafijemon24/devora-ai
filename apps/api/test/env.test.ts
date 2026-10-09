@@ -13,10 +13,21 @@ describe('loadEnv', () => {
     expect(() => loadEnv({ AI_PROVIDER: 'openai' } as NodeJS.ProcessEnv)).toThrow(/AI_API_KEY/);
   });
 
-  it('accepts a real provider when the key is present', () => {
-    const env = loadEnv({ AI_PROVIDER: 'openai', AI_API_KEY: 'sk-test' } as NodeJS.ProcessEnv);
+  it('accepts a real provider when the key and spend ceiling are present', () => {
+    const env = loadEnv({
+      AI_PROVIDER: 'openai',
+      AI_API_KEY: 'sk-test',
+      AI_GLOBAL_REQUEST_CEILING: '1000',
+    } as NodeJS.ProcessEnv);
     expect(env.AI_PROVIDER).toBe('openai');
     expect(env.AI_API_KEY).toBe('sk-test');
+    expect(env.AI_GLOBAL_REQUEST_CEILING).toBe(1000);
+  });
+
+  it('requires a global spend ceiling for a live provider', () => {
+    expect(() =>
+      loadEnv({ AI_PROVIDER: 'openai', AI_API_KEY: 'sk-test' } as NodeJS.ProcessEnv),
+    ).toThrow(/AI_GLOBAL_REQUEST_CEILING/);
   });
 
   it('coerces PORT from a string', () => {
@@ -55,6 +66,17 @@ describe('loadEnv', () => {
     } as NodeJS.ProcessEnv);
     expect(env.NODE_ENV).toBe('production');
     expect(env.DB_DRIVER).toBe('postgres');
+  });
+
+  it('refuses the insecure default JWT secret in production', () => {
+    expect(() =>
+      loadEnv({
+        NODE_ENV: 'production',
+        DB_DRIVER: 'postgres',
+        DATABASE_URL: 'postgresql://u:p@localhost:5432/devora',
+        // JWT_SECRET omitted -> falls back to the dev default
+      } as NodeJS.ProcessEnv),
+    ).toThrow(/JWT_SECRET/);
   });
 
   it('defaults the mentor rate-limit strategy to in-memory-single-instance', () => {
