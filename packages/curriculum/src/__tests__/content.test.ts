@@ -63,6 +63,7 @@ describe('curriculum content integrity', () => {
     'security',
     'nextjs',
     'mobile-development',
+    'mobile-navigation',
   ];
 
   it.each(AUTHORED_LEVELS)('authored level "%s" meets the quality bar', (slug) => {
