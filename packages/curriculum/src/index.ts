@@ -34,6 +34,11 @@ import {
 } from './lessons/react-architecture';
 import { routingExercises, routingLessons, routingQuizzes } from './lessons/routing';
 import { formsExercises, formsLessons, formsQuizzes } from './lessons/forms';
+import {
+  stateManagementExercises,
+  stateManagementLessons,
+  stateManagementQuizzes,
+} from './lessons/state-management';
 
 export { LEVELS, SKILLS, TOTAL_LEVELS };
 export type { LevelMeta };
@@ -65,7 +70,7 @@ export const MODULES: Module[] = LEVELS.map((level, index) => ({
   prerequisites: index === 0 ? [] : [LEVELS[index - 1]!.slug],
 }));
 
-/** All authored lessons currently seeded (Levels 0–16). */
+/** All authored lessons currently seeded (Levels 0–17). */
 export const LESSONS: Lesson[] = [
   ...foundationsLessons,
   ...htmlLessons,
@@ -84,6 +89,7 @@ export const LESSONS: Lesson[] = [
   ...reactArchitectureLessons,
   ...routingLessons,
   ...formsLessons,
+  ...stateManagementLessons,
 ];
 
 export const EXERCISES: Exercise[] = [
@@ -102,6 +108,7 @@ export const EXERCISES: Exercise[] = [
   ...reactArchitectureExercises,
   ...routingExercises,
   ...formsExercises,
+  ...stateManagementExercises,
 ];
 
 export const QUIZZES: Quiz[] = [
@@ -122,6 +129,7 @@ export const QUIZZES: Quiz[] = [
   ...reactArchitectureQuizzes,
   ...routingQuizzes,
   ...formsQuizzes,
+  ...stateManagementQuizzes,
 ];
 
 export function getModuleBySlug(slug: string): Module | undefined {
