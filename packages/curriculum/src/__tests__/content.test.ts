@@ -50,6 +50,7 @@ describe('curriculum content integrity', () => {
     'react',
     'react-hooks',
     'react-architecture',
+    'routing',
   ];
 
   it.each(AUTHORED_LEVELS)('authored level "%s" meets the quality bar', (slug) => {
