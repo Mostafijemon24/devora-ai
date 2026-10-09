@@ -21,7 +21,31 @@ export interface RateLimitDecision {
   retryAfterMs: number;
 }
 
-export class RateLimitStore {
+/** A value that may be returned synchronously or as a promise. */
+export type Awaitable<T> = T | Promise<T>;
+
+/**
+ * Framework-agnostic rate-limit contract shared by every backend (in-process
+ * for single-instance/dev, Redis for distributed/serverless). `check` may be
+ * sync (in-memory) or async (network-backed); guards always `await` it.
+ */
+export interface RateLimiter {
+  check(key: string, now: number): Awaitable<RateLimitDecision>;
+}
+
+/**
+ * Thrown by a network-backed limiter when its backend is unreachable. Guards
+ * translate this into a fail-CLOSED response (HTTP 503) for protected/paid
+ * routes — never a silent fall back to a weaker per-instance limiter.
+ */
+export class RateLimitBackendError extends Error {
+  constructor(message: string, readonly cause?: unknown) {
+    super(message);
+    this.name = 'RateLimitBackendError';
+  }
+}
+
+export class RateLimitStore implements RateLimiter {
   private readonly hits = new Map<string, { count: number; resetAt: number }>();
 
   constructor(private readonly options: RateLimitOptions) {}

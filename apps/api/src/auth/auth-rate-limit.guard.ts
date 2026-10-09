@@ -7,7 +7,7 @@ import {
   Injectable,
   Optional,
 } from '@nestjs/common';
-import type { RateLimitStore } from '../common/rate-limit.store';
+import { type RateLimiter, RateLimitBackendError } from '../common/rate-limit.store';
 
 /** DI token for the auth rate-limit store (separate budget from the mentor one). */
 export const AUTH_RATE_LIMIT_STORE = Symbol('AuthRateLimitStore');
@@ -56,16 +56,26 @@ function routeBucket(req: AuthRateLimitRequest): string {
 @Injectable()
 export class AuthRateLimitGuard implements CanActivate {
   constructor(
-    @Inject(AUTH_RATE_LIMIT_STORE) private readonly store: RateLimitStore,
+    @Inject(AUTH_RATE_LIMIT_STORE) private readonly store: RateLimiter,
     @Optional() @Inject(AUTH_RATE_LIMIT_CLOCK) private readonly now: () => number = () => Date.now(),
   ) {}
 
-  canActivate(context: ExecutionContext): boolean {
+  async canActivate(context: ExecutionContext): Promise<boolean> {
     const http = context.switchToHttp();
     const req = http.getRequest<AuthRateLimitRequest>();
     const key = `${routeBucket(req)}:${deriveClientIp(req)}`;
 
-    const decision = this.store.check(key, this.now());
+    let decision;
+    try {
+      decision = await this.store.check(key, this.now());
+    } catch (error) {
+      if (error instanceof RateLimitBackendError) {
+        // Fail CLOSED when the shared limiter backend is down: refuse auth
+        // attempts rather than silently dropping abuse protection.
+        throw new HttpException('service_unavailable', HttpStatus.SERVICE_UNAVAILABLE);
+      }
+      throw error;
+    }
     if (!decision.allowed) {
       const retryAfterSeconds = Math.ceil(decision.retryAfterMs / 1000);
       const res = http.getResponse<{ setHeader?: (k: string, v: string) => void }>();

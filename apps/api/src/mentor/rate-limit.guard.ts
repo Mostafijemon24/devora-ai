@@ -8,11 +8,13 @@ import {
   Optional,
 } from '@nestjs/common';
 import type { AuthenticatedRequest } from '../auth/bearer-auth.guard';
-import type { RateLimitStore } from '../common/rate-limit.store';
+import { type RateLimiter, RateLimitBackendError } from '../common/rate-limit.store';
 
 // Re-export the shared store so existing importers of this module keep working.
 export {
   RateLimitStore,
+  RateLimitBackendError,
+  type RateLimiter,
   type RateLimitOptions,
   type RateLimitDecision,
 } from '../common/rate-limit.store';
@@ -31,11 +33,11 @@ export const RATE_LIMIT_CLOCK = Symbol('RateLimitClock');
 @Injectable()
 export class MentorRateLimitGuard implements CanActivate {
   constructor(
-    @Inject(RATE_LIMIT_STORE) private readonly store: RateLimitStore,
+    @Inject(RATE_LIMIT_STORE) private readonly store: RateLimiter,
     @Optional() @Inject(RATE_LIMIT_CLOCK) private readonly now: () => number = () => Date.now(),
   ) {}
 
-  canActivate(context: ExecutionContext): boolean {
+  async canActivate(context: ExecutionContext): Promise<boolean> {
     const http = context.switchToHttp();
     const req = http.getRequest<AuthenticatedRequest>();
     // Identity comes from the verified token (set by BearerAuthGuard), never
@@ -45,7 +47,18 @@ export class MentorRateLimitGuard implements CanActivate {
       throw new HttpException('unauthenticated', HttpStatus.UNAUTHORIZED);
     }
 
-    const decision = this.store.check(key, this.now());
+    let decision;
+    try {
+      decision = await this.store.check(key, this.now());
+    } catch (error) {
+      if (error instanceof RateLimitBackendError) {
+        // Fail CLOSED: the shared limiter is required to protect the paid AI
+        // path, so if it is unavailable we refuse rather than silently fall
+        // back to a weaker per-instance limiter.
+        throw new HttpException('service_unavailable', HttpStatus.SERVICE_UNAVAILABLE);
+      }
+      throw error;
+    }
     if (!decision.allowed) {
       const retryAfterSeconds = Math.ceil(decision.retryAfterMs / 1000);
       const res = http.getResponse<{ setHeader?: (k: string, v: string) => void }>();
