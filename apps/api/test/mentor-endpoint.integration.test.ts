@@ -70,7 +70,7 @@ describe('mentor endpoint pipeline (auth + rate limit + controller)', () => {
     } as unknown as ExecutionContext;
 
     auth.canActivate(ctx); // throws 401 if unauthenticated
-    limiter.canActivate(ctx); // throws 429 if over the limit
+    await limiter.canActivate(ctx); // throws 429 if over the limit
     return controller.respond(requestFor(mode));
   }
 

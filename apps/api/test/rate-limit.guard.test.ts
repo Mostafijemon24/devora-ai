@@ -1,6 +1,7 @@
 import type { ExecutionContext } from '@nestjs/common';
 import { describe, expect, it } from 'vitest';
 import type { AuthenticatedRequest } from '../src/auth/bearer-auth.guard';
+import { RateLimitBackendError, type RateLimiter } from '../src/common/rate-limit.store';
 import { MentorRateLimitGuard, RateLimitStore } from '../src/mentor/rate-limit.guard';
 
 /** ExecutionContext wrapping a request with a given verified user + a header sink. */
@@ -51,24 +52,24 @@ describe('RateLimitStore (deterministic clock)', () => {
 });
 
 describe('MentorRateLimitGuard', () => {
-  it('allows requests under the limit', () => {
+  it('allows requests under the limit', async () => {
     const guard = new MentorRateLimitGuard(new RateLimitStore({ windowMs: 1000, max: 2 }), () => 0);
     const { ctx } = contextFor('user-1');
-    expect(guard.canActivate(ctx)).toBe(true);
-    expect(guard.canActivate(ctx)).toBe(true);
+    expect(await guard.canActivate(ctx)).toBe(true);
+    expect(await guard.canActivate(ctx)).toBe(true);
   });
 
-  it('throws 429 with a Retry-After header once the limit is exceeded', () => {
+  it('throws 429 with a Retry-After header once the limit is exceeded', async () => {
     let now = 0;
     const guard = new MentorRateLimitGuard(
       new RateLimitStore({ windowMs: 1000, max: 1 }),
       () => now,
     );
     const { ctx, headers } = contextFor('user-1');
-    expect(guard.canActivate(ctx)).toBe(true);
+    expect(await guard.canActivate(ctx)).toBe(true);
     now = 400;
     try {
-      guard.canActivate(ctx);
+      await guard.canActivate(ctx);
       throw new Error('expected a 429 to be thrown');
     } catch (err) {
       const e = err as { getStatus?: () => number; getResponse?: () => unknown };
@@ -78,22 +79,38 @@ describe('MentorRateLimitGuard', () => {
     expect(headers['Retry-After']).toBe('1'); // ceil((1000-400)/1000)
   });
 
-  it('separates limits by authenticated user', () => {
+  it('separates limits by authenticated user', async () => {
     const guard = new MentorRateLimitGuard(new RateLimitStore({ windowMs: 1000, max: 1 }), () => 0);
-    expect(guard.canActivate(contextFor('user-A').ctx)).toBe(true);
+    expect(await guard.canActivate(contextFor('user-A').ctx)).toBe(true);
     // user-A is now exhausted, but user-B still gets through.
-    expect(() => guard.canActivate(contextFor('user-A').ctx)).toThrow();
-    expect(guard.canActivate(contextFor('user-B').ctx)).toBe(true);
+    await expect(guard.canActivate(contextFor('user-A').ctx)).rejects.toBeDefined();
+    expect(await guard.canActivate(contextFor('user-B').ctx)).toBe(true);
   });
 
-  it('fails closed (401) when there is no verified user', () => {
+  it('fails closed (401) when there is no verified user', async () => {
     const guard = new MentorRateLimitGuard(new RateLimitStore({ windowMs: 1000, max: 5 }), () => 0);
     const { ctx } = contextFor(undefined);
     try {
-      guard.canActivate(ctx);
+      await guard.canActivate(ctx);
       throw new Error('expected an error');
     } catch (err) {
       expect((err as { getStatus?: () => number }).getStatus?.()).toBe(401);
+    }
+  });
+
+  it('fails CLOSED with 503 when the shared limiter backend is unavailable', async () => {
+    const brokenStore: RateLimiter = {
+      check: () => {
+        throw new RateLimitBackendError('backend down');
+      },
+    };
+    const guard = new MentorRateLimitGuard(brokenStore, () => 0);
+    const { ctx } = contextFor('user-1');
+    try {
+      await guard.canActivate(ctx);
+      throw new Error('expected a 503 to be thrown');
+    } catch (err) {
+      expect((err as { getStatus?: () => number }).getStatus?.()).toBe(503);
     }
   });
 });

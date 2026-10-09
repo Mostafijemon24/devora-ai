@@ -1,6 +1,6 @@
 import { HttpException, type ExecutionContext } from '@nestjs/common';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { RateLimitStore } from '../src/common/rate-limit.store';
+import { RateLimitBackendError, RateLimitStore, type RateLimiter } from '../src/common/rate-limit.store';
 import {
   AuthRateLimitGuard,
   type AuthRateLimitRequest,
@@ -45,22 +45,22 @@ describe('AuthRateLimitGuard', () => {
     clock = 0;
   });
 
-  it('allows requests under the per-IP limit', () => {
+  it('allows requests under the per-IP limit', async () => {
     const guard = new AuthRateLimitGuard(store, now);
     const { ctx } = contextFor({ ip: '1.1.1.1', path: '/api/auth/login' });
-    expect(guard.canActivate(ctx)).toBe(true);
-    expect(guard.canActivate(ctx)).toBe(true);
-    expect(guard.canActivate(ctx)).toBe(true);
+    expect(await guard.canActivate(ctx)).toBe(true);
+    expect(await guard.canActivate(ctx)).toBe(true);
+    expect(await guard.canActivate(ctx)).toBe(true);
   });
 
-  it('rejects over-limit requests with 429 + Retry-After', () => {
+  it('rejects over-limit requests with 429 + Retry-After', async () => {
     const guard = new AuthRateLimitGuard(store, now);
     const { ctx, headers } = contextFor({ ip: '1.1.1.1', path: '/api/auth/login' });
-    guard.canActivate(ctx);
-    guard.canActivate(ctx);
-    guard.canActivate(ctx);
+    await guard.canActivate(ctx);
+    await guard.canActivate(ctx);
+    await guard.canActivate(ctx);
     try {
-      guard.canActivate(ctx);
+      await guard.canActivate(ctx);
       throw new Error('expected 429');
     } catch (err) {
       expect(err).toBeInstanceOf(HttpException);
@@ -72,28 +72,45 @@ describe('AuthRateLimitGuard', () => {
     }
   });
 
-  it('keeps separate budgets per IP', () => {
+  it('keeps separate budgets per IP', async () => {
     const guard = new AuthRateLimitGuard(store, now);
     const a = contextFor({ ip: '1.1.1.1', path: '/api/auth/login' });
     const b = contextFor({ ip: '2.2.2.2', path: '/api/auth/login' });
-    for (let i = 0; i < 3; i += 1) guard.canActivate(a.ctx);
+    for (let i = 0; i < 3; i += 1) await guard.canActivate(a.ctx);
     // Different IP is unaffected by the first IP's exhausted budget.
-    expect(guard.canActivate(b.ctx)).toBe(true);
+    expect(await guard.canActivate(b.ctx)).toBe(true);
   });
 
-  it('keeps separate budgets per route (login vs register)', () => {
+  it('keeps separate budgets per route (login vs register)', async () => {
     const guard = new AuthRateLimitGuard(store, now);
     const login = contextFor({ ip: '1.1.1.1', path: '/api/auth/login' });
     const register = contextFor({ ip: '1.1.1.1', path: '/api/auth/register' });
-    for (let i = 0; i < 3; i += 1) guard.canActivate(login.ctx);
-    expect(guard.canActivate(register.ctx)).toBe(true);
+    for (let i = 0; i < 3; i += 1) await guard.canActivate(login.ctx);
+    expect(await guard.canActivate(register.ctx)).toBe(true);
   });
 
-  it('resets after the window elapses', () => {
+  it('resets after the window elapses', async () => {
     const guard = new AuthRateLimitGuard(store, now);
     const { ctx } = contextFor({ ip: '1.1.1.1', path: '/api/auth/login' });
-    for (let i = 0; i < 3; i += 1) guard.canActivate(ctx);
+    for (let i = 0; i < 3; i += 1) await guard.canActivate(ctx);
     clock += 1001; // next window
-    expect(guard.canActivate(ctx)).toBe(true);
+    expect(await guard.canActivate(ctx)).toBe(true);
+  });
+
+  it('fails CLOSED with 503 when the shared limiter backend is unavailable', async () => {
+    const brokenStore: RateLimiter = {
+      check: () => {
+        throw new RateLimitBackendError('backend down');
+      },
+    };
+    const guard = new AuthRateLimitGuard(brokenStore, now);
+    const { ctx } = contextFor({ ip: '1.1.1.1', path: '/api/auth/login' });
+    try {
+      await guard.canActivate(ctx);
+      throw new Error('expected 503');
+    } catch (err) {
+      expect(err).toBeInstanceOf(HttpException);
+      expect((err as HttpException).getStatus()).toBe(503);
+    }
   });
 });
