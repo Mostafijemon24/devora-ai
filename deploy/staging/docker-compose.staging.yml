@@ -9,7 +9,7 @@
 #     other sites.
 #
 # Usage:
-#   cp apps/api/.env.staging.example deploy/staging/.env   # then fill real values
+#   cp deploy/staging/.env.staging.example deploy/staging/.env   # then fill real values
 #   docker compose -p devora-staging -f deploy/staging/docker-compose.staging.yml up -d --build
 name: devora-staging
 
