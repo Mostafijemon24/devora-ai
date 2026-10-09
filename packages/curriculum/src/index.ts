@@ -44,6 +44,11 @@ import {
   serverStateLessons,
   serverStateQuizzes,
 } from './lessons/server-state';
+import {
+  authenticationExercises,
+  authenticationLessons,
+  authenticationQuizzes,
+} from './lessons/authentication';
 
 export { LEVELS, SKILLS, TOTAL_LEVELS };
 export type { LevelMeta };
@@ -75,7 +80,7 @@ export const MODULES: Module[] = LEVELS.map((level, index) => ({
   prerequisites: index === 0 ? [] : [LEVELS[index - 1]!.slug],
 }));
 
-/** All authored lessons currently seeded (Levels 0–18). */
+/** All authored lessons currently seeded (Levels 0–19). */
 export const LESSONS: Lesson[] = [
   ...foundationsLessons,
   ...htmlLessons,
@@ -96,6 +101,7 @@ export const LESSONS: Lesson[] = [
   ...formsLessons,
   ...stateManagementLessons,
   ...serverStateLessons,
+  ...authenticationLessons,
 ];
 
 export const EXERCISES: Exercise[] = [
@@ -116,6 +122,7 @@ export const EXERCISES: Exercise[] = [
   ...formsExercises,
   ...stateManagementExercises,
   ...serverStateExercises,
+  ...authenticationExercises,
 ];
 
 export const QUIZZES: Quiz[] = [
@@ -138,6 +145,7 @@ export const QUIZZES: Quiz[] = [
   ...formsQuizzes,
   ...stateManagementQuizzes,
   ...serverStateQuizzes,
+  ...authenticationQuizzes,
 ];
 
 export function getModuleBySlug(slug: string): Module | undefined {
