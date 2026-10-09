@@ -69,6 +69,11 @@ import {
   mobileDevelopmentLessons,
   mobileDevelopmentQuizzes,
 } from './lessons/mobile-development';
+import {
+  mobileNavigationExercises,
+  mobileNavigationLessons,
+  mobileNavigationQuizzes,
+} from './lessons/mobile-navigation';
 
 export { LEVELS, SKILLS, TOTAL_LEVELS };
 export type { LevelMeta };
@@ -100,7 +105,7 @@ export const MODULES: Module[] = LEVELS.map((level, index) => ({
   prerequisites: index === 0 ? [] : [LEVELS[index - 1]!.slug],
 }));
 
-/** All authored lessons currently seeded (Levels 0–27). */
+/** All authored lessons currently seeded (Levels 0–28). */
 export const LESSONS: Lesson[] = [
   ...foundationsLessons,
   ...htmlLessons,
@@ -130,6 +135,7 @@ export const LESSONS: Lesson[] = [
   ...securityLessons,
   ...nextjsLessons,
   ...mobileDevelopmentLessons,
+  ...mobileNavigationLessons,
 ];
 
 export const EXERCISES: Exercise[] = [
@@ -159,6 +165,7 @@ export const EXERCISES: Exercise[] = [
   ...securityExercises,
   ...nextjsExercises,
   ...mobileDevelopmentExercises,
+  ...mobileNavigationExercises,
 ];
 
 export const QUIZZES: Quiz[] = [
@@ -190,6 +197,7 @@ export const QUIZZES: Quiz[] = [
   ...securityQuizzes,
   ...nextjsQuizzes,
   ...mobileDevelopmentQuizzes,
+  ...mobileNavigationQuizzes,
 ];
 
 export function getModuleBySlug(slug: string): Module | undefined {
