@@ -56,6 +56,7 @@ describe('curriculum content integrity', () => {
     'server-state',
     'authentication',
     'backend',
+    'database',
   ];
 
   it.each(AUTHORED_LEVELS)('authored level "%s" meets the quality bar', (slug) => {
