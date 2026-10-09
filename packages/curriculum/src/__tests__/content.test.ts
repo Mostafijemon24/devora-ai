@@ -40,7 +40,7 @@ describe('curriculum content integrity', () => {
 
   // Phase 20 — levels authored to the full bilingual quality bar. Append a
   // slug here as each new level ships; the assertions below guard quality.
-  const AUTHORED_LEVELS = ['dom', 'async-javascript', 'rest-api', 'debugging', 'git-github', 'typescript', 'react'];
+  const AUTHORED_LEVELS = ['dom', 'async-javascript', 'rest-api', 'debugging', 'git-github', 'typescript', 'react', 'react-hooks'];
 
   it.each(AUTHORED_LEVELS)('authored level "%s" meets the quality bar', (slug) => {
     const lessons = getLessonsForModule(slug);
