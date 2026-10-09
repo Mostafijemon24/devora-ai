@@ -10,7 +10,8 @@ import {
 import { API_BASE_URL } from '@/config';
 import type { AuthService } from './types';
 
-const SESSION_KEY = 'devora.session';
+/** Storage key for the persisted auth session (single source of truth). */
+export const SESSION_KEY = 'devora.session';
 
 /**
  * Real auth backend client (NestJS API). Implements the exact AuthService

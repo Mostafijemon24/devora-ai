@@ -1,16 +1,23 @@
 import { AuthError } from '@devora/shared';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { HttpAuthService } from '@/services/auth/http-auth-service';
-import { HttpMentorService } from '@/services/mentor/http-mentor-service';
+import {
+  HttpMentorService,
+  MentorAuthRequiredError,
+  MentorRateLimitError,
+} from '@/services/mentor/http-mentor-service';
 import AsyncStorage from './mocks/async-storage';
 
-function mockFetch(status: number, body: unknown) {
+function mockFetch(status: number, body: unknown, headers: Record<string, string> = {}) {
   const res = {
     ok: status >= 200 && status < 300,
     status,
     json: async () => body,
+    headers: { get: (k: string) => headers[k] ?? null },
   };
-  vi.stubGlobal('fetch', vi.fn(async () => res));
+  const spy = vi.fn(async (_url: string, _init?: RequestInit) => res);
+  vi.stubGlobal('fetch', spy);
+  return spy;
 }
 
 const sessionBody = {
@@ -65,7 +72,9 @@ describe('HttpAuthService', () => {
 });
 
 describe('HttpMentorService', () => {
-  const mentor = new HttpMentorService('http://api.test');
+  // The protected endpoint requires a bearer token; inject a token provider.
+  const withToken = (token: string | null = 'access.token.123') =>
+    new HttpMentorService('http://api.test', async () => token);
   const request = {
     message: 'hi',
     context: {
@@ -78,19 +87,45 @@ describe('HttpMentorService', () => {
     },
   };
 
-  it('returns a schema-validated response', async () => {
-    mockFetch(200, { type: 'plain', language: 'en', content: 'hello' });
-    const res = await mentor.respond(request);
+  it('attaches the Authorization: Bearer header and returns a schema-validated response', async () => {
+    const spy = mockFetch(200, { type: 'plain', language: 'en', content: 'hello' });
+    const res = await withToken('access.token.123').respond(request);
     expect(res.type).toBe('plain');
+    const init = spy.mock.calls[0]![1]!;
+    expect(init.headers).toMatchObject({
+      Authorization: 'Bearer access.token.123',
+    });
+  });
+
+  it('fails safely WITHOUT calling the endpoint when no token is available', async () => {
+    const spy = mockFetch(200, { type: 'plain', language: 'en', content: 'x' });
+    await expect(withToken(null).respond(request)).rejects.toBeInstanceOf(MentorAuthRequiredError);
+    expect(spy).not.toHaveBeenCalled();
+  });
+
+  it('maps 401/403 to an auth error (never pretends success)', async () => {
+    mockFetch(401, {});
+    await expect(withToken().respond(request)).rejects.toBeInstanceOf(MentorAuthRequiredError);
+    mockFetch(403, {});
+    await expect(withToken().respond(request)).rejects.toBeInstanceOf(MentorAuthRequiredError);
+  });
+
+  it('maps 429 to a rate-limit error and surfaces Retry-After', async () => {
+    mockFetch(429, {}, { 'Retry-After': '30' });
+    await expect(withToken().respond(request)).rejects.toMatchObject({
+      name: 'MentorRateLimitError',
+      retryAfterSeconds: 30,
+    });
+    await expect(withToken().respond(request)).rejects.toBeInstanceOf(MentorRateLimitError);
   });
 
   it('throws on a non-ok response', async () => {
     mockFetch(500, {});
-    await expect(mentor.respond(request)).rejects.toBeTruthy();
+    await expect(withToken().respond(request)).rejects.toBeTruthy();
   });
 
   it('rejects a malformed response that breaks the contract', async () => {
     mockFetch(200, { type: 'not_real' });
-    await expect(mentor.respond(request)).rejects.toBeTruthy();
+    await expect(withToken().respond(request)).rejects.toBeTruthy();
   });
 });
