@@ -25,6 +25,17 @@ interface SettingsState {
 export const DEFAULT_REMINDER_HOUR = 19;
 export const DEFAULT_REMINDER_MINUTE = 0;
 
+/**
+ * No-op storage used during server-side static rendering (`expo export
+ * --platform web`), where `window`/`localStorage` don't exist. Real
+ * AsyncStorage is used everywhere else (native + client web).
+ */
+const noopStorage = {
+  getItem: async (_key: string): Promise<string | null> => null,
+  setItem: async (_key: string, _value: string): Promise<void> => {},
+  removeItem: async (_key: string): Promise<void> => {},
+};
+
 export const useSettingsStore = create<SettingsState>()(
   persist(
     (set, get) => ({
@@ -42,7 +53,7 @@ export const useSettingsStore = create<SettingsState>()(
     }),
     {
       name: 'devora.settings',
-      storage: createJSONStorage(() => AsyncStorage),
+      storage: createJSONStorage(() => (typeof window === 'undefined' ? noopStorage : AsyncStorage)),
       partialize: (state) => ({
         language: state.language,
         themeMode: state.themeMode,
