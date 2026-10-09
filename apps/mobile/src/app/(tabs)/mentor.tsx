@@ -39,9 +39,13 @@ export default function MentorScreen() {
   const items = useMentorStore((s) => s.items);
   const sending = useMentorStore((s) => s.sending);
   const hints = useMentorStore((s) => s.hints);
+  const error = useMentorStore((s) => s.error);
   const setMode = useMentorStore((s) => s.setMode);
   const send = useMentorStore((s) => s.send);
+  const retry = useMentorStore((s) => s.retry);
+  const clearError = useMentorStore((s) => s.clearError);
   const clearConversation = useMentorStore((s) => s.clearConversation);
+  const logout = useAuthStore((s) => s.logout);
 
   const lessons = useProgressStore((s) => s.lessons);
   const mistakes = useProgressStore((s) => s.mistakes);
@@ -72,6 +76,24 @@ export default function MentorScreen() {
     setText('');
     await send(userId, value, language);
   };
+
+  // Localized, safe copy for each failure kind (never the raw exception).
+  const errorMessage = ((): string => {
+    if (!error) return '';
+    switch (error.kind) {
+      case 'auth':
+        return t('mentor.error.auth');
+      case 'rateLimit':
+        return error.retryAfterSeconds
+          ? `${t('mentor.error.rateLimit')} ${t('mentor.error.rateLimitWait')} ${error.retryAfterSeconds} ${t('mentor.error.seconds')}.`
+          : t('mentor.error.rateLimit');
+      case 'network':
+        return t('mentor.error.network');
+      case 'provider':
+      default:
+        return t('mentor.error.provider');
+    }
+  })();
 
   return (
     <SafeAreaView
@@ -197,6 +219,38 @@ export default function MentorScreen() {
             <Text variant="caption" color="textMuted">
               {t('mentor.thinking')}
             </Text>
+          ) : null}
+
+          {error ? (
+            <Card
+              style={{
+                borderColor: theme.colors.danger,
+                borderWidth: 1,
+                gap: theme.spacing.sm,
+              }}
+            >
+              <Text color="danger" weight="semibold">
+                {errorMessage}
+              </Text>
+              <View style={{ flexDirection: 'row', gap: theme.spacing.sm }}>
+                {error.kind === 'auth' ? (
+                  <Button
+                    label={t('mentor.error.reauth')}
+                    variant="danger"
+                    onPress={() => logout()}
+                  />
+                ) : (
+                  <Button
+                    label={t('mentor.error.retry')}
+                    variant="secondary"
+                    onPress={() => retry()}
+                    loading={sending}
+                    disabled={sending}
+                  />
+                )}
+                <Button label={t('mentor.error.dismiss')} variant="ghost" onPress={clearError} />
+              </View>
+            </Card>
           ) : null}
 
           <Text variant="caption" color="textMuted" center>
