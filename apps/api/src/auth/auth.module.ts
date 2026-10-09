@@ -1,5 +1,5 @@
 import { Module, type Provider } from '@nestjs/common';
-import { RateLimitStore } from '../common/rate-limit.store';
+import { createRateLimiter } from '../common/rate-limit.factory';
 import type { Env } from '../config/env';
 import { PrismaService } from '../prisma/prisma.service';
 import { PrismaUsersRepository } from '../prisma/prisma-users.repository';
@@ -56,9 +56,10 @@ export class AuthModule {
         {
           provide: AUTH_RATE_LIMIT_STORE,
           useFactory: () =>
-            new RateLimitStore({
+            createRateLimiter(env, {
               windowMs: env.AUTH_RATE_LIMIT_WINDOW_MS,
               max: env.AUTH_RATE_LIMIT_MAX,
+              prefix: 'auth',
             }),
         },
       ],

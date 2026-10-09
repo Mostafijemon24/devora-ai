@@ -1,5 +1,6 @@
 import { Logger, Module } from '@nestjs/common';
 import { TokenService } from '../auth/token.service';
+import { createRateLimiter } from '../common/rate-limit.factory';
 import type { Env } from '../config/env';
 import type { AiProvider } from './ai-provider';
 import { type BudgetAlertInfo, BudgetedAiProvider } from './budgeted-ai-provider';
@@ -7,7 +8,7 @@ import { MentorController } from './mentor.controller';
 import { MentorProxyService } from './mentor-proxy.service';
 import { MockAiProvider } from './mock-ai-provider';
 import { OpenAiProvider } from './openai-provider';
-import { RATE_LIMIT_STORE, RateLimitStore } from './rate-limit.guard';
+import { RATE_LIMIT_STORE } from './rate-limit.guard';
 
 export const AI_PROVIDER = Symbol('AiProvider');
 
@@ -63,15 +64,17 @@ export class MentorModule {
         // registered as injectables by Nest from the @UseGuards metadata; Nest
         // resolves their constructor deps from these providers.
         //  - TokenService: stateless re-use of the existing HMAC signer.
-        //  - RATE_LIMIT_STORE: the single shared in-process counter for this
-        //    instance (fixed window from validated env).
+        //  - RATE_LIMIT_STORE: the configured limiter (distributed Upstash store
+        //    for serverless/multi-instance, or the in-process counter for a
+        //    single instance) — fixed window from validated env.
         { provide: TokenService, useFactory: () => new TokenService(env.JWT_SECRET) },
         {
           provide: RATE_LIMIT_STORE,
           useFactory: () =>
-            new RateLimitStore({
+            createRateLimiter(env, {
               windowMs: env.MENTOR_RATE_LIMIT_WINDOW_MS,
               max: env.MENTOR_RATE_LIMIT_MAX,
+              prefix: 'mentor',
             }),
         },
       ],

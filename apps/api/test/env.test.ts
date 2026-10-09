@@ -13,11 +13,14 @@ describe('loadEnv', () => {
     expect(() => loadEnv({ AI_PROVIDER: 'openai' } as NodeJS.ProcessEnv)).toThrow(/AI_API_KEY/);
   });
 
-  it('accepts a real provider when the key and spend ceiling are present', () => {
+  it('accepts a real provider when the key, spend ceiling, and shared limiter are present', () => {
     const env = loadEnv({
       AI_PROVIDER: 'openai',
       AI_API_KEY: 'sk-test',
       AI_GLOBAL_REQUEST_CEILING: '1000',
+      MENTOR_RATE_LIMIT_STRATEGY: 'external-shared',
+      UPSTASH_REDIS_REST_URL: 'https://db.upstash.io',
+      UPSTASH_REDIS_REST_TOKEN: 'tok',
     } as NodeJS.ProcessEnv);
     expect(env.AI_PROVIDER).toBe('openai');
     expect(env.AI_API_KEY).toBe('sk-test');
@@ -28,6 +31,17 @@ describe('loadEnv', () => {
     expect(() =>
       loadEnv({ AI_PROVIDER: 'openai', AI_API_KEY: 'sk-test' } as NodeJS.ProcessEnv),
     ).toThrow(/AI_GLOBAL_REQUEST_CEILING/);
+  });
+
+  it('requires the distributed limiter for a live provider (no per-instance spend cap)', () => {
+    expect(() =>
+      loadEnv({
+        AI_PROVIDER: 'openai',
+        AI_API_KEY: 'sk-test',
+        AI_GLOBAL_REQUEST_CEILING: '1000',
+        // MENTOR_RATE_LIMIT_STRATEGY left at the in-memory default
+      } as NodeJS.ProcessEnv),
+    ).toThrow(/external-shared/);
   });
 
   it('coerces PORT from a string', () => {
@@ -85,10 +99,20 @@ describe('loadEnv', () => {
     );
   });
 
-  it('refuses to start with the unimplemented external-shared limiter (no silent fallback)', () => {
+  it('refuses the external-shared limiter without Upstash credentials (no silent fallback)', () => {
     expect(() =>
       loadEnv({ MENTOR_RATE_LIMIT_STRATEGY: 'external-shared' } as NodeJS.ProcessEnv),
-    ).toThrow(/external-shared.*not implemented/i);
+    ).toThrow(/UPSTASH_REDIS_REST_URL/);
+  });
+
+  it('accepts the external-shared limiter when Upstash credentials are present', () => {
+    const env = loadEnv({
+      MENTOR_RATE_LIMIT_STRATEGY: 'external-shared',
+      UPSTASH_REDIS_REST_URL: 'https://db.upstash.io',
+      UPSTASH_REDIS_REST_TOKEN: 'tok',
+    } as NodeJS.ProcessEnv);
+    expect(env.MENTOR_RATE_LIMIT_STRATEGY).toBe('external-shared');
+    expect(env.UPSTASH_REDIS_REST_URL).toBe('https://db.upstash.io');
   });
 
   it('coerces mentor rate-limit numeric settings from strings', () => {

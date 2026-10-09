@@ -14,7 +14,12 @@ generator client {
 
 datasource db {
   provider = "postgresql"
+  // Pooled connection for the running app (serverless-safe: many short-lived
+  // instances share the provider's connection pooler, e.g. Neon's -pooler host).
   url      = env("DATABASE_URL")
+  // Direct (unpooled) connection used ONLY by `prisma migrate` for DDL, which
+  // cannot run over a transaction pooler. Falls back to DATABASE_URL when unset.
+  directUrl = env("DIRECT_DATABASE_URL")
 }
 
 enum Role {
