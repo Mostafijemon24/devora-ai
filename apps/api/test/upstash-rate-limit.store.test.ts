@@ -26,6 +26,33 @@ function fakeFetch(
 
 const base = { url: 'https://db.upstash.io', token: 'tok', prefix: 'mentor', windowMs: 60_000, max: 3 };
 
+/**
+ * A tiny shared fake Redis that emulates the EVAL fixed-window script
+ * (INCR + PEXPIRE + PTTL). Multiple UpstashRateLimitStore instances pointing at
+ * ONE of these models multiple serverless instances sharing one Redis.
+ */
+function sharedFakeRedis(now = () => 0): FetchLike {
+  const store = new Map<string, { count: number; resetAt: number }>();
+  return async (_url, init) => {
+    const cmd = JSON.parse(init?.body ?? '[]') as string[];
+    const key = cmd[3]!;
+    const windowMs = Number(cmd[4]);
+    const t = now();
+    let entry = store.get(key);
+    if (!entry || t >= entry.resetAt) {
+      entry = { count: 0, resetAt: t + windowMs };
+      store.set(key, entry);
+    }
+    entry.count += 1;
+    const pttl = entry.resetAt - t;
+    return {
+      ok: true,
+      status: 200,
+      text: async () => JSON.stringify({ result: [entry!.count, pttl] }),
+    };
+  };
+}
+
 describe('UpstashRateLimitStore', () => {
   it('allows requests under the limit and reports remaining', async () => {
     const { fetchImpl } = fakeFetch([
@@ -79,5 +106,22 @@ describe('UpstashRateLimitStore', () => {
     const { fetchImpl } = fakeFetch([{ body: { error: 'WRONGTYPE' } }]);
     const store = new UpstashRateLimitStore({ ...base, fetchImpl });
     await expect(store.check('u1', 0)).rejects.toBeInstanceOf(RateLimitBackendError);
+  });
+
+  it('shares limit state across instances (two instances, one Redis)', async () => {
+    // Two independent store objects = two serverless instances. They share one
+    // backing Redis, so the SAME user key must be limited across both.
+    const fetchImpl = sharedFakeRedis();
+    const instanceA = new UpstashRateLimitStore({ ...base, fetchImpl });
+    const instanceB = new UpstashRateLimitStore({ ...base, fetchImpl });
+
+    expect((await instanceA.check('user-1', 0)).allowed).toBe(true); // count 1
+    expect((await instanceB.check('user-1', 0)).allowed).toBe(true); // count 2 (other instance)
+    expect((await instanceA.check('user-1', 0)).allowed).toBe(true); // count 3 (max)
+    // 4th request on EITHER instance is blocked — the window is shared.
+    expect((await instanceB.check('user-1', 0)).allowed).toBe(false);
+    expect((await instanceA.check('user-1', 0)).allowed).toBe(false);
+    // A different user still has its own budget.
+    expect((await instanceB.check('user-2', 0)).allowed).toBe(true);
   });
 });
