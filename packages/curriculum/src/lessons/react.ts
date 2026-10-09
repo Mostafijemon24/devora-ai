@@ -230,7 +230,7 @@ export const reactLessons: Lesson[] = [
   {
     id: 'react.events',
     moduleId: MODULE,
-    slug: 'handling-events',
+    slug: 'handling-events-in-react',
     title: { bn: 'Event সামলানো', en: 'Handling Events' },
     order: 4,
     difficulty: 'medium',
