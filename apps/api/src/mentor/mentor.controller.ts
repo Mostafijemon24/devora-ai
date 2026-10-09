@@ -1,7 +1,16 @@
-import { Body, Controller, Inject, Post, UseGuards } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  HttpException,
+  HttpStatus,
+  Inject,
+  Post,
+  UseGuards,
+} from '@nestjs/common';
 import { MentorRequestSchema, type MentorRequest, type MentorResponse } from '@devora/shared';
 import { BearerAuthGuard } from '../auth/bearer-auth.guard';
 import { ZodValidationPipe } from '../common/zod-validation.pipe';
+import { AiBudgetExceededError } from './budgeted-ai-provider';
 import { MentorProxyService } from './mentor-proxy.service';
 import { MentorRateLimitGuard } from './rate-limit.guard';
 
@@ -16,6 +25,16 @@ export class MentorController {
   async respond(
     @Body(new ZodValidationPipe(MentorRequestSchema)) body: MentorRequest,
   ): Promise<MentorResponse> {
-    return this.proxy.respond(body);
+    try {
+      return await this.proxy.respond(body);
+    } catch (error) {
+      // Global spend ceiling reached — temporarily unavailable, safe message.
+      if (error instanceof AiBudgetExceededError) {
+        throw new HttpException('ai_unavailable', HttpStatus.SERVICE_UNAVAILABLE);
+      }
+      // Any other provider failure: return a safe, generic upstream error
+      // without leaking the provider's internal exception/response.
+      throw new HttpException('ai_provider_error', HttpStatus.BAD_GATEWAY);
+    }
   }
 }
