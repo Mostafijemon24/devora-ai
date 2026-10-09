@@ -29,9 +29,26 @@ describe('deriveClientIp', () => {
     const req = {
       socket: { remoteAddress: '9.9.9.9' },
       // A spoofed header must not influence the derived IP.
-      ...({ headers: { 'x-forwarded-for': '1.1.1.1' } } as object),
+      headers: { 'x-forwarded-for': '1.1.1.1' },
     } as AuthRateLimitRequest;
     expect(deriveClientIp(req)).toBe('9.9.9.9');
+  });
+
+  it('uses the explicitly configured trusted header when provided', () => {
+    const req = {
+      socket: { remoteAddress: '9.9.9.9' },
+      headers: { 'x-vercel-forwarded-for': '203.0.113.7, 10.0.0.1' },
+    } as AuthRateLimitRequest;
+    expect(deriveClientIp(req, 'x-vercel-forwarded-for')).toBe('203.0.113.7');
+  });
+
+  it('ignores a spoofed arbitrary header even when a DIFFERENT trusted header is configured', () => {
+    const req = {
+      socket: { remoteAddress: '9.9.9.9' },
+      // Attacker sets x-forwarded-for, but only x-vercel-forwarded-for is trusted.
+      headers: { 'x-forwarded-for': '1.1.1.1' },
+    } as AuthRateLimitRequest;
+    expect(deriveClientIp(req, 'x-vercel-forwarded-for')).toBe('9.9.9.9');
   });
 });
 
