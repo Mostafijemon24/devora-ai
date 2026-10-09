@@ -25,6 +25,7 @@ import { restExercises, restLessons, restQuizzes } from './lessons/rest';
 import { debuggingExercises, debuggingLessons, debuggingQuizzes } from './lessons/debugging';
 import { gitGithubExercises, gitGithubLessons, gitGithubQuizzes } from './lessons/git-github';
 import { typescriptExercises, typescriptLessons, typescriptQuizzes } from './lessons/typescript';
+import { reactExercises, reactLessons, reactQuizzes } from './lessons/react';
 
 export { LEVELS, SKILLS, TOTAL_LEVELS };
 export type { LevelMeta };
@@ -56,7 +57,7 @@ export const MODULES: Module[] = LEVELS.map((level, index) => ({
   prerequisites: index === 0 ? [] : [LEVELS[index - 1]!.slug],
 }));
 
-/** All authored lessons currently seeded (Levels 0–11). */
+/** All authored lessons currently seeded (Levels 0–12). */
 export const LESSONS: Lesson[] = [
   ...foundationsLessons,
   ...htmlLessons,
@@ -70,6 +71,7 @@ export const LESSONS: Lesson[] = [
   ...debuggingLessons,
   ...gitGithubLessons,
   ...typescriptLessons,
+  ...reactLessons,
 ];
 
 export const EXERCISES: Exercise[] = [
@@ -83,6 +85,7 @@ export const EXERCISES: Exercise[] = [
   ...debuggingExercises,
   ...gitGithubExercises,
   ...typescriptExercises,
+  ...reactExercises,
 ];
 
 export const QUIZZES: Quiz[] = [
@@ -98,6 +101,7 @@ export const QUIZZES: Quiz[] = [
   ...debuggingQuizzes,
   ...gitGithubQuizzes,
   ...typescriptQuizzes,
+  ...reactQuizzes,
 ];
 
 export function getModuleBySlug(slug: string): Module | undefined {
