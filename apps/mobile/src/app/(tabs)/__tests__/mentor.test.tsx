@@ -37,4 +37,25 @@ describe('MentorScreen', () => {
     renderWithProviders(<MentorScreen />);
     expect(screen.getByText(bn('offline.mentorNote'))).toBeTruthy();
   });
+
+  it('shows a rate-limit error banner with wait time and a working retry action', () => {
+    const retry = jest.fn();
+    useMentorStore.setState({ error: { kind: 'rateLimit', retryAfterSeconds: 30 }, retry });
+    renderWithProviders(<MentorScreen />);
+
+    // Localized message mentions the wait time, not any raw exception.
+    expect(screen.getByText(/30/)).toBeTruthy();
+    expect(screen.getByText(bn('mentor.error.seconds'), { exact: false })).toBeTruthy();
+
+    fireEvent.press(screen.getByText(bn('mentor.error.retry')));
+    expect(retry).toHaveBeenCalled();
+  });
+
+  it('shows a reauthentication action for an auth error (not a plain retry)', () => {
+    useMentorStore.setState({ error: { kind: 'auth' } });
+    renderWithProviders(<MentorScreen />);
+    expect(screen.getByText(bn('mentor.error.auth'))).toBeTruthy();
+    expect(screen.getByText(bn('mentor.error.reauth'))).toBeTruthy();
+    expect(screen.queryByText(bn('mentor.error.retry'))).toBeNull();
+  });
 });

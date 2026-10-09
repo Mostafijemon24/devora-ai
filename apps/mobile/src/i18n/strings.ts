@@ -177,6 +177,32 @@ export const strings = {
   },
   'mentor.anotherHint': { bn: 'আরেকটা হিন্ট', en: 'Another hint' },
 
+  // Mentor — error states (shown when a request fails; never silent)
+  'mentor.error.auth': {
+    bn: 'তোমার সেশন শেষ হয়ে গেছে। মেন্টরকে প্রশ্ন করতে আবার সাইন ইন করো।',
+    en: 'Your session has expired. Please sign in again to ask the mentor.',
+  },
+  'mentor.error.rateLimit': {
+    bn: 'অনেক দ্রুত প্রশ্ন করছ। একটু পরে আবার চেষ্টা করো।',
+    en: "You're sending questions too fast. Please try again shortly.",
+  },
+  'mentor.error.rateLimitWait': {
+    bn: 'আবার চেষ্টা করা যাবে প্রায়',
+    en: 'You can retry in about',
+  },
+  'mentor.error.seconds': { bn: 'সেকেন্ড', en: 'seconds' },
+  'mentor.error.network': {
+    bn: 'ইন্টারনেট সংযোগে সমস্যা। সংযোগ দেখে আবার চেষ্টা করো।',
+    en: 'Network problem. Check your connection and try again.',
+  },
+  'mentor.error.provider': {
+    bn: 'মেন্টর এই মুহূর্তে সাড়া দিতে পারছে না। আবার চেষ্টা করো।',
+    en: 'The mentor could not respond right now. Please try again.',
+  },
+  'mentor.error.retry': { bn: 'আবার চেষ্টা করো', en: 'Retry' },
+  'mentor.error.reauth': { bn: 'আবার সাইন ইন করো', en: 'Sign in again' },
+  'mentor.error.dismiss': { bn: 'বন্ধ করো', en: 'Dismiss' },
+
   // Mentor — context card
   'mentor.context.title': { bn: 'মেন্টর যা জানে', en: 'What your mentor knows' },
   'mentor.context.lesson': { bn: 'বর্তমান পাঠ', en: 'Current lesson' },

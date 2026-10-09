@@ -4,6 +4,7 @@ import { MockMentorService } from './mock-mentor-service';
 import type { MentorService } from './types';
 
 export type { MentorService } from './types';
+export { MentorAuthRequiredError, MentorRateLimitError } from './http-mentor-service';
 
 /**
  * Single injection point for the AI mentor backend. Uses the server-side AI
