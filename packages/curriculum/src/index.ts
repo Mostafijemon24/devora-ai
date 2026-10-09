@@ -63,6 +63,7 @@ import {
   performanceQuizzes,
 } from './lessons/performance';
 import { securityExercises, securityLessons, securityQuizzes } from './lessons/security';
+import { nextjsExercises, nextjsLessons, nextjsQuizzes } from './lessons/nextjs';
 
 export { LEVELS, SKILLS, TOTAL_LEVELS };
 export type { LevelMeta };
@@ -94,7 +95,7 @@ export const MODULES: Module[] = LEVELS.map((level, index) => ({
   prerequisites: index === 0 ? [] : [LEVELS[index - 1]!.slug],
 }));
 
-/** All authored lessons currently seeded (Levels 0–25). */
+/** All authored lessons currently seeded (Levels 0–26). */
 export const LESSONS: Lesson[] = [
   ...foundationsLessons,
   ...htmlLessons,
@@ -122,6 +123,7 @@ export const LESSONS: Lesson[] = [
   ...testingLessons,
   ...performanceLessons,
   ...securityLessons,
+  ...nextjsLessons,
 ];
 
 export const EXERCISES: Exercise[] = [
@@ -149,6 +151,7 @@ export const EXERCISES: Exercise[] = [
   ...testingExercises,
   ...performanceExercises,
   ...securityExercises,
+  ...nextjsExercises,
 ];
 
 export const QUIZZES: Quiz[] = [
@@ -178,6 +181,7 @@ export const QUIZZES: Quiz[] = [
   ...testingQuizzes,
   ...performanceQuizzes,
   ...securityQuizzes,
+  ...nextjsQuizzes,
 ];
 
 export function getModuleBySlug(slug: string): Module | undefined {
