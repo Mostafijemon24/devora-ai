@@ -39,7 +39,10 @@ export interface RateLimiter {
  * routes — never a silent fall back to a weaker per-instance limiter.
  */
 export class RateLimitBackendError extends Error {
-  constructor(message: string, readonly cause?: unknown) {
+  constructor(
+    message: string,
+    override readonly cause?: unknown,
+  ) {
     super(message);
     this.name = 'RateLimitBackendError';
   }

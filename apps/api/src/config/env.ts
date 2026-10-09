@@ -37,7 +37,19 @@ const EnvSchema = z.object({
    * 'postgres' uses Prisma + PostgreSQL and requires DATABASE_URL.
    */
   DB_DRIVER: z.enum(['memory', 'postgres']).default('memory'),
+  /**
+   * Runtime connection string. On serverless/Vercel this MUST be a pooled
+   * connection (e.g. Neon's pooled `-pooler` host) so many short-lived function
+   * instances cannot exhaust Postgres connections.
+   */
   DATABASE_URL: z.string().optional(),
+  /**
+   * Optional DIRECT (unpooled) connection used ONLY for `prisma migrate`. Neon
+   * and PgBouncer cannot run DDL/migrations over the pooled endpoint, so
+   * migrations use this and the running app keeps using the pooled DATABASE_URL.
+   * Consumed by prisma/schema.prisma via datasource.directUrl.
+   */
+  DIRECT_DATABASE_URL: z.string().optional(),
   /**
    * Per-user rate limit for the authenticated AI mentor endpoint (abuse/cost
    * control). Conservative defaults: 20 requests per 60s window, per user.
@@ -60,6 +72,13 @@ const EnvSchema = z.object({
   MENTOR_RATE_LIMIT_STRATEGY: z
     .enum(['in-memory-single-instance', 'external-shared'])
     .default('in-memory-single-instance'),
+  /**
+   * Shared rate-limit backend credentials (Upstash Redis REST). REQUIRED when
+   * MENTOR_RATE_LIMIT_STRATEGY="external-shared" (and therefore for any live,
+   * paid-AI deployment). Server-side secrets — never shipped to the client.
+   */
+  UPSTASH_REDIS_REST_URL: z.string().url().optional(),
+  UPSTASH_REDIS_REST_TOKEN: z.string().optional(),
   /**
    * Abuse protection for the unauthenticated auth endpoints (login/register),
    * keyed by client IP per route. Conservative default: 10 attempts / 60s / IP.
@@ -110,15 +129,25 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
     throw new Error('Production requires DB_DRIVER="postgres" (refusing in-memory persistence)');
   }
 
-  // The shared-store (distributed) limiter is not implemented. Refuse to start
-  // if it is selected, rather than silently degrading to the per-replica
-  // in-memory counter. This keeps multi-instance production honest: you cannot
-  // claim a distributed rate limit that the server cannot actually enforce.
+  // The shared-store (distributed) limiter requires Upstash credentials. Refuse
+  // to start without them rather than silently degrading to the per-instance
+  // counter — you cannot claim a distributed limit the server cannot enforce.
   if (env.MENTOR_RATE_LIMIT_STRATEGY === 'external-shared') {
+    if (!env.UPSTASH_REDIS_REST_URL || !env.UPSTASH_REDIS_REST_TOKEN) {
+      throw new Error(
+        'MENTOR_RATE_LIMIT_STRATEGY="external-shared" requires UPSTASH_REDIS_REST_URL ' +
+          'and UPSTASH_REDIS_REST_TOKEN (the shared rate-limit backend).',
+      );
+    }
+  }
+
+  // A live/paid provider MUST use the distributed limiter. On serverless (Vercel)
+  // every request may hit a different instance, so a per-instance in-memory
+  // limiter cannot cap spend. Refuse to run paid AI without the shared store.
+  if (env.AI_PROVIDER !== 'mock' && env.MENTOR_RATE_LIMIT_STRATEGY !== 'external-shared') {
     throw new Error(
-      'MENTOR_RATE_LIMIT_STRATEGY="external-shared" is not implemented. Wire a ' +
-        'shared rate-limit store (e.g. Redis) before selecting it, or set ' +
-        '"in-memory-single-instance" and run exactly one API instance.',
+      `AI_PROVIDER="${env.AI_PROVIDER}" requires MENTOR_RATE_LIMIT_STRATEGY="external-shared" ` +
+        '(a per-instance limiter cannot enforce a spend ceiling across serverless instances).',
     );
   }
 
