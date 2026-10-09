@@ -1,5 +1,11 @@
-import { type CanActivate, type ExecutionContext, UnauthorizedException } from '@nestjs/common';
-import type { TokenService, TokenPayload } from './token.service';
+import {
+  type CanActivate,
+  type ExecutionContext,
+  Inject,
+  Injectable,
+  UnauthorizedException,
+} from '@nestjs/common';
+import { TokenService, type TokenPayload } from './token.service';
 
 /** A request augmented with the verified token claims (never client-supplied). */
 export interface AuthenticatedRequest {
@@ -25,11 +31,14 @@ export function extractBearerToken(header: string | string[] | undefined): strin
  * On success, the verified claims are attached to req.user so downstream
  * guards/handlers derive identity from the token — never from the client body.
  *
- * Plain class (no @Injectable) — provided explicitly via a factory so it stays
- * trivially unit-testable, consistent with the rest of the backend.
+ * @Injectable with an explicit @Inject(TokenService) token so Nest wires it as
+ * a controller-scoped guard (guards are resolved from the module's injectables,
+ * not plain providers). It stays trivially unit-testable because the constructor
+ * still accepts the dependency directly.
  */
+@Injectable()
 export class BearerAuthGuard implements CanActivate {
-  constructor(private readonly tokens: TokenService) {}
+  constructor(@Inject(TokenService) private readonly tokens: TokenService) {}
 
   canActivate(context: ExecutionContext): boolean {
     const req = context.switchToHttp().getRequest<AuthenticatedRequest>();

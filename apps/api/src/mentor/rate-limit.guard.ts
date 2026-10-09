@@ -3,8 +3,16 @@ import {
   type ExecutionContext,
   HttpException,
   HttpStatus,
+  Inject,
+  Injectable,
+  Optional,
 } from '@nestjs/common';
 import type { AuthenticatedRequest } from '../auth/bearer-auth.guard';
+
+/** DI token for the (configured) rate-limit store. */
+export const RATE_LIMIT_STORE = Symbol('RateLimitStore');
+/** DI token for an injectable clock (overridable in tests for determinism). */
+export const RATE_LIMIT_CLOCK = Symbol('RateLimitClock');
 
 export interface RateLimitOptions {
   /** Window length in milliseconds. */
@@ -66,10 +74,11 @@ export class RateLimitStore {
  * BEFORE the controller ever calls the paid AI provider. Exceeding the limit
  * yields HTTP 429 with a Retry-After header.
  */
+@Injectable()
 export class MentorRateLimitGuard implements CanActivate {
   constructor(
-    private readonly store: RateLimitStore,
-    private readonly now: () => number = () => Date.now(),
+    @Inject(RATE_LIMIT_STORE) private readonly store: RateLimitStore,
+    @Optional() @Inject(RATE_LIMIT_CLOCK) private readonly now: () => number = () => Date.now(),
   ) {}
 
   canActivate(context: ExecutionContext): boolean {
