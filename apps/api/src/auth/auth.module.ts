@@ -1,7 +1,9 @@
 import { Module, type Provider } from '@nestjs/common';
+import { RateLimitStore } from '../common/rate-limit.store';
 import type { Env } from '../config/env';
 import { PrismaService } from '../prisma/prisma.service';
 import { PrismaUsersRepository } from '../prisma/prisma-users.repository';
+import { AUTH_RATE_LIMIT_STORE } from './auth-rate-limit.guard';
 import { AuthController } from './auth.controller';
 import { AuthService } from './auth.service';
 import { TokenService } from './token.service';
@@ -48,6 +50,16 @@ export class AuthModule {
           provide: AuthService,
           inject: [USERS_REPOSITORY, TokenService],
           useFactory: (users: UsersRepository, tokens: TokenService) => new AuthService(users, tokens),
+        },
+        // Per-IP abuse protection for login/register (@UseGuards on the
+        // controller). The guard is @Injectable and resolves this store.
+        {
+          provide: AUTH_RATE_LIMIT_STORE,
+          useFactory: () =>
+            new RateLimitStore({
+              windowMs: env.AUTH_RATE_LIMIT_WINDOW_MS,
+              max: env.AUTH_RATE_LIMIT_MAX,
+            }),
         },
       ],
       exports: [AuthService],

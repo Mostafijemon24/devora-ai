@@ -44,6 +44,22 @@ const EnvSchema = z.object({
   MENTOR_RATE_LIMIT_STRATEGY: z
     .enum(['in-memory-single-instance', 'external-shared'])
     .default('in-memory-single-instance'),
+  /**
+   * Abuse protection for the unauthenticated auth endpoints (login/register),
+   * keyed by client IP per route. Conservative default: 10 attempts / 60s / IP.
+   */
+  AUTH_RATE_LIMIT_MAX: z.coerce.number().int().positive().default(10),
+  AUTH_RATE_LIMIT_WINDOW_MS: z.coerce.number().int().positive().default(60_000),
+  /**
+   * Whether a trusted reverse proxy sits in front of the API. ONLY enable this
+   * when a proxy you control sets X-Forwarded-For; otherwise clients could
+   * spoof their IP. When false (default) the API uses the raw socket address
+   * and ignores X-Forwarded-For entirely.
+   */
+  TRUST_PROXY: z
+    .enum(['true', 'false'])
+    .default('false')
+    .transform((v) => v === 'true'),
 });
 
 export type Env = z.infer<typeof EnvSchema>;

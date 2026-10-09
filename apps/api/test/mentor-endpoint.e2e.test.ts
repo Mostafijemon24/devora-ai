@@ -20,6 +20,7 @@ describe('mentor endpoint (Nest e2e, mock provider + in-memory)', () => {
   let app: INestApplication;
   let base: string;
   const RATE_MAX = 3;
+  const AUTH_MAX = 5;
 
   beforeAll(async () => {
     const env = loadEnv({
@@ -29,6 +30,8 @@ describe('mentor endpoint (Nest e2e, mock provider + in-memory)', () => {
       DB_DRIVER: 'memory',
       MENTOR_RATE_LIMIT_MAX: String(RATE_MAX),
       MENTOR_RATE_LIMIT_WINDOW_MS: '60000',
+      AUTH_RATE_LIMIT_MAX: String(AUTH_MAX),
+      AUTH_RATE_LIMIT_WINDOW_MS: '60000',
     } as unknown as NodeJS.ProcessEnv);
 
     app = await NestFactory.create(AppModule.register(env), { logger: false });
@@ -104,5 +107,18 @@ describe('mentor endpoint (Nest e2e, mock provider + in-memory)', () => {
     const other = await registerUser('other');
     const otherRes = await post('/mentor/respond', mentorBody(), other);
     expect(otherRes.status).toBe(201);
+  });
+
+  it('rate-limits repeated login attempts from the same IP with 429', async () => {
+    const creds = { email: 'nobody@example.com', password: 'wrongpass1' };
+    // Each attempt is allowed by the limiter but rejected by auth (401).
+    for (let i = 0; i < AUTH_MAX; i += 1) {
+      const r = await post('/auth/login', creds);
+      expect(r.status).toBe(401);
+    }
+    // The next attempt is throttled before reaching the handler.
+    const limited = await post('/auth/login', creds);
+    expect(limited.status).toBe(429);
+    expect(Number(limited.headers.get('retry-after'))).toBeGreaterThan(0);
   });
 });
