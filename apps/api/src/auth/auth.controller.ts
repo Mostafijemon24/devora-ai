@@ -6,6 +6,7 @@ import {
   Inject,
   Post,
   UnauthorizedException,
+  UseGuards,
   UsePipes,
 } from '@nestjs/common';
 import {
@@ -17,6 +18,7 @@ import {
   type RegisterInput,
 } from '@devora/shared';
 import { ZodValidationPipe } from '../common/zod-validation.pipe';
+import { AuthRateLimitGuard } from './auth-rate-limit.guard';
 import { AuthService } from './auth.service';
 
 function toHttp(error: unknown): never {
@@ -27,7 +29,9 @@ function toHttp(error: unknown): never {
   throw error;
 }
 
+// Per-IP abuse protection runs before validation/handler on both endpoints.
 @Controller('auth')
+@UseGuards(AuthRateLimitGuard)
 export class AuthController {
   constructor(@Inject(AuthService) private readonly auth: AuthService) {}
 

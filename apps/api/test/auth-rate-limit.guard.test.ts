@@ -1,0 +1,99 @@
+import { HttpException, type ExecutionContext } from '@nestjs/common';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { RateLimitStore } from '../src/common/rate-limit.store';
+import {
+  AuthRateLimitGuard,
+  type AuthRateLimitRequest,
+  deriveClientIp,
+} from '../src/auth/auth-rate-limit.guard';
+
+function contextFor(req: AuthRateLimitRequest) {
+  const headers: Record<string, string> = {};
+  const res = { setHeader: (k: string, v: string) => (headers[k] = v) };
+  const ctx = {
+    switchToHttp: () => ({ getRequest: () => req, getResponse: () => res }),
+  } as unknown as ExecutionContext;
+  return { ctx, headers };
+}
+
+describe('deriveClientIp', () => {
+  it('prefers the Express-resolved ip', () => {
+    expect(deriveClientIp({ ip: '1.2.3.4', socket: { remoteAddress: '9.9.9.9' } })).toBe('1.2.3.4');
+  });
+
+  it('falls back to the raw socket address', () => {
+    expect(deriveClientIp({ socket: { remoteAddress: '9.9.9.9' } })).toBe('9.9.9.9');
+  });
+
+  it('never reads X-Forwarded-For directly (spoofed header is ignored)', () => {
+    const req = {
+      socket: { remoteAddress: '9.9.9.9' },
+      // A spoofed header must not influence the derived IP.
+      ...({ headers: { 'x-forwarded-for': '1.1.1.1' } } as object),
+    } as AuthRateLimitRequest;
+    expect(deriveClientIp(req)).toBe('9.9.9.9');
+  });
+});
+
+describe('AuthRateLimitGuard', () => {
+  let store: RateLimitStore;
+  let clock: number;
+  const now = () => clock;
+
+  beforeEach(() => {
+    store = new RateLimitStore({ windowMs: 1000, max: 3 });
+    clock = 0;
+  });
+
+  it('allows requests under the per-IP limit', () => {
+    const guard = new AuthRateLimitGuard(store, now);
+    const { ctx } = contextFor({ ip: '1.1.1.1', path: '/api/auth/login' });
+    expect(guard.canActivate(ctx)).toBe(true);
+    expect(guard.canActivate(ctx)).toBe(true);
+    expect(guard.canActivate(ctx)).toBe(true);
+  });
+
+  it('rejects over-limit requests with 429 + Retry-After', () => {
+    const guard = new AuthRateLimitGuard(store, now);
+    const { ctx, headers } = contextFor({ ip: '1.1.1.1', path: '/api/auth/login' });
+    guard.canActivate(ctx);
+    guard.canActivate(ctx);
+    guard.canActivate(ctx);
+    try {
+      guard.canActivate(ctx);
+      throw new Error('expected 429');
+    } catch (err) {
+      expect(err).toBeInstanceOf(HttpException);
+      expect((err as HttpException).getStatus()).toBe(429);
+      const body = (err as HttpException).getResponse() as { message: string; retryAfterSeconds: number };
+      expect(body.message).toBe('rate_limited');
+      expect(body.retryAfterSeconds).toBeGreaterThan(0);
+      expect(headers['Retry-After']).toBeDefined();
+    }
+  });
+
+  it('keeps separate budgets per IP', () => {
+    const guard = new AuthRateLimitGuard(store, now);
+    const a = contextFor({ ip: '1.1.1.1', path: '/api/auth/login' });
+    const b = contextFor({ ip: '2.2.2.2', path: '/api/auth/login' });
+    for (let i = 0; i < 3; i += 1) guard.canActivate(a.ctx);
+    // Different IP is unaffected by the first IP's exhausted budget.
+    expect(guard.canActivate(b.ctx)).toBe(true);
+  });
+
+  it('keeps separate budgets per route (login vs register)', () => {
+    const guard = new AuthRateLimitGuard(store, now);
+    const login = contextFor({ ip: '1.1.1.1', path: '/api/auth/login' });
+    const register = contextFor({ ip: '1.1.1.1', path: '/api/auth/register' });
+    for (let i = 0; i < 3; i += 1) guard.canActivate(login.ctx);
+    expect(guard.canActivate(register.ctx)).toBe(true);
+  });
+
+  it('resets after the window elapses', () => {
+    const guard = new AuthRateLimitGuard(store, now);
+    const { ctx } = contextFor({ ip: '1.1.1.1', path: '/api/auth/login' });
+    for (let i = 0; i < 3; i += 1) guard.canActivate(ctx);
+    clock += 1001; // next window
+    expect(guard.canActivate(ctx)).toBe(true);
+  });
+});
