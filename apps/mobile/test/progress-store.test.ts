@@ -100,6 +100,73 @@ describe('setProjectStep', () => {
   });
 });
 
+describe('persistence across restart', () => {
+  it('restores xp, lessons and reviews when the same user re-loads (app restart)', async () => {
+    await useProgressStore.getState().completeLesson(userId, lessonA.id);
+    await useProgressStore.getState().recordQuiz(userId, {
+      quizId: 'quiz-restart',
+      lessonId: lessonA.id,
+      result: { correct: 4, total: 4, percent: 100, passed: true, answers: [], incorrectQuestionIds: [] },
+    });
+    const xpBefore = useProgressStore.getState().xp;
+    expect(xpBefore).toBe(XP_REWARDS.lesson_completed + XP_REWARDS.quiz_completed);
+
+    // Simulate an app restart: wipe in-memory state, then load the same user
+    // from the persistence layer (AsyncStorage) again.
+    useProgressStore.getState().reset();
+    expect(useProgressStore.getState().xp).toBe(0);
+    await useProgressStore.getState().loadForUser(userId);
+
+    const s = useProgressStore.getState();
+    expect(s.status).toBe('ready');
+    expect(s.xp).toBe(xpBefore);
+    expect(s.lessons[lessonA.id]).toBeDefined();
+    expect(s.quizzes['quiz-restart']!.passed).toBe(true);
+    expect(s.reviews[lessonA.id]).toBeDefined();
+  });
+
+  it('corrupt persisted data does not crash — resets to empty and stays ready', async () => {
+    await AsyncStorage.setItem(`devora.progress.${userId}`, '{not valid json');
+    await useProgressStore.getState().loadForUser(userId);
+    const s = useProgressStore.getState();
+    expect(s.status).toBe('ready');
+    expect(s.xp).toBe(0);
+    expect(s.lessons).toEqual({});
+  });
+});
+
+describe('user isolation', () => {
+  it("one user's progress is independent of another's and never leaks across accounts", async () => {
+    const userA = 'user-iso-A';
+    const userB = 'user-iso-B';
+
+    // User A completes a lesson.
+    await useProgressStore.getState().loadForUser(userA);
+    await useProgressStore.getState().completeLesson(userA, lessonA.id);
+    expect(useProgressStore.getState().xp).toBe(XP_REWARDS.lesson_completed);
+
+    // Switching to user B shows a clean slate (no A data in memory).
+    await useProgressStore.getState().loadForUser(userB);
+    expect(useProgressStore.getState().xp).toBe(0);
+    expect(useProgressStore.getState().lessons[lessonA.id]).toBeUndefined();
+
+    // B's activity writes only to B's key and must not mutate A's stored data.
+    await useProgressStore.getState().completeExercise(userB, 'ex-iso-B');
+
+    const storedA = await persisted(userA);
+    const storedB = await persisted(userB);
+    expect(storedA?.xp).toBe(XP_REWARDS.lesson_completed);
+    expect((storedA?.exercises as Record<string, unknown>)['ex-iso-B']).toBeUndefined();
+    expect((storedB?.exercises as Record<string, unknown>)['ex-iso-B']).toBeDefined();
+    expect(storedB?.lessons).toEqual({});
+
+    // Re-loading A still shows A's original progress, untouched.
+    await useProgressStore.getState().loadForUser(userA);
+    expect(useProgressStore.getState().xp).toBe(XP_REWARDS.lesson_completed);
+    expect(useProgressStore.getState().lessons[lessonA.id]).toBeDefined();
+  });
+});
+
 describe('reviewConcept & reset', () => {
   it('updates the review schedule and persists', async () => {
     await useProgressStore.getState().reviewConcept(userId, lessonA.id, 'good');
