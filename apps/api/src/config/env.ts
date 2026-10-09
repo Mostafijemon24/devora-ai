@@ -29,6 +29,21 @@ const EnvSchema = z.object({
    */
   MENTOR_RATE_LIMIT_MAX: z.coerce.number().int().positive().default(20),
   MENTOR_RATE_LIMIT_WINDOW_MS: z.coerce.number().int().positive().default(60_000),
+  /**
+   * Rate-limit storage model for the mentor endpoint. This makes the
+   * deployment assumption an explicit, validated choice instead of an implicit
+   * default:
+   *  - 'in-memory-single-instance' (default): the in-process fixed-window
+   *    counter. Correct ONLY when exactly one API instance serves traffic.
+   *    Counters live in process memory and reset on restart/redeploy.
+   *  - 'external-shared': a shared store (e.g. Redis) for multi-instance /
+   *    horizontally scaled deployments. NOT IMPLEMENTED yet — selecting it
+   *    fails fast (see loadEnv) so a live, paid AI deployment can never
+   *    silently fall back to a weaker per-replica limiter.
+   */
+  MENTOR_RATE_LIMIT_STRATEGY: z
+    .enum(['in-memory-single-instance', 'external-shared'])
+    .default('in-memory-single-instance'),
 });
 
 export type Env = z.infer<typeof EnvSchema>;
@@ -48,6 +63,18 @@ export function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
   // Production must use a real database; refuse to silently run in-memory.
   if (env.NODE_ENV === 'production' && env.DB_DRIVER !== 'postgres') {
     throw new Error('Production requires DB_DRIVER="postgres" (refusing in-memory persistence)');
+  }
+
+  // The shared-store (distributed) limiter is not implemented. Refuse to start
+  // if it is selected, rather than silently degrading to the per-replica
+  // in-memory counter. This keeps multi-instance production honest: you cannot
+  // claim a distributed rate limit that the server cannot actually enforce.
+  if (env.MENTOR_RATE_LIMIT_STRATEGY === 'external-shared') {
+    throw new Error(
+      'MENTOR_RATE_LIMIT_STRATEGY="external-shared" is not implemented. Wire a ' +
+        'shared rate-limit store (e.g. Redis) before selecting it, or set ' +
+        '"in-memory-single-instance" and run exactly one API instance.',
+    );
   }
 
   return env;

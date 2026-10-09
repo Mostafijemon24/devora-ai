@@ -56,4 +56,25 @@ describe('loadEnv', () => {
     expect(env.NODE_ENV).toBe('production');
     expect(env.DB_DRIVER).toBe('postgres');
   });
+
+  it('defaults the mentor rate-limit strategy to in-memory-single-instance', () => {
+    expect(loadEnv({} as NodeJS.ProcessEnv).MENTOR_RATE_LIMIT_STRATEGY).toBe(
+      'in-memory-single-instance',
+    );
+  });
+
+  it('refuses to start with the unimplemented external-shared limiter (no silent fallback)', () => {
+    expect(() =>
+      loadEnv({ MENTOR_RATE_LIMIT_STRATEGY: 'external-shared' } as NodeJS.ProcessEnv),
+    ).toThrow(/external-shared.*not implemented/i);
+  });
+
+  it('coerces mentor rate-limit numeric settings from strings', () => {
+    const env = loadEnv({
+      MENTOR_RATE_LIMIT_MAX: '5',
+      MENTOR_RATE_LIMIT_WINDOW_MS: '1000',
+    } as unknown as NodeJS.ProcessEnv);
+    expect(env.MENTOR_RATE_LIMIT_MAX).toBe(5);
+    expect(env.MENTOR_RATE_LIMIT_WINDOW_MS).toBe(1000);
+  });
 });
