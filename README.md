@@ -1,5 +1,5 @@
 <p align="center">
-  <img src=".github/assets/banner.svg" alt="Devora AI — a bilingual Bangla and English AI mentor that takes learners from zero to full-stack" width="100%">
+  <img src=".github/assets/banner.jpg" alt="Devora AI — a bilingual Bangla and English AI mentor that takes learners from zero to full-stack" width="100%">
 </p>
 
 <h1 align="center">Devora AI</h1>
